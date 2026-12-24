@@ -38,6 +38,7 @@ CMD_ALLOWED_DIRS: ""
 ```
 
 - 不使用 limbs 的 Agent 只需要上面三个核心字段 + 自己 MCP 的变量；`mcp/` 与 `apis/` 都可以为空。
+- 不用 limbs 时，`init.sh` 会把这三个可选字段以注释形式列在 `gagents.yaml` 末尾，用时取消注释即可。
 - `LIMBS_BIN`、`API_DIR`、`CMD_ALLOWED_DIRS` 仅在资产里出现对应 `__VAR__` 时才会被使用/预检。
 
 ## 解析规则

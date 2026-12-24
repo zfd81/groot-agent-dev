@@ -99,7 +99,10 @@ fi
     printf 'API_DIR: %s\n' "$api_dir_written"
     printf 'CMD_ALLOWED_DIRS: %s\n' "$cmd_allowed_dirs_arg"
   else
-    printf '# 可选：使用 limbs 提供的 MCP 时可追加 LIMBS_BIN、API_DIR、CMD_ALLOWED_DIRS；\n'
+    printf '# 以下为可选配置（不使用 limbs 时保持注释即可；使用时取消注释并填写）：\n'
+    printf '# LIMBS_BIN: "/absolute/path/to/limbs"\n'
+    printf '# API_DIR: ~/.groot/api\n'
+    printf '# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"\n'
     printf '# 使用自定义 MCP 时可直接追加自己的变量（如 MY_MCP_BIN）。\n'
   fi
 } > "$workspace/gagents.yaml"
