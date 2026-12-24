@@ -74,6 +74,7 @@ def test_templates_present() -> None:
         "agent-readme.md",
         "skill.md",
         "mcp-generic.json",
+        "mcp-remote.json",
         "mcp-api-proxy.json",
         "mcp-cmd-exec.json",
         "mcp-file-system.json",
@@ -91,6 +92,10 @@ def test_templates_present() -> None:
     assert generic["isActive"] is True
     assert generic["command"] == "__MCP_COMMAND__"
     assert "limbs" not in json.dumps(generic, ensure_ascii=False).lower()
+    remote = json.loads((TEMPLATES_DIR / "mcp-remote.json").read_text(encoding="utf-8"))
+    assert remote["type"] in ("sse", "streamable_http")
+    assert remote["baseUrl"] == "__REMOTE_MCP_URL__"
+    assert "limbs" not in json.dumps(remote, ensure_ascii=False).lower()
 
 
 def test_readme_install_and_layout() -> None:

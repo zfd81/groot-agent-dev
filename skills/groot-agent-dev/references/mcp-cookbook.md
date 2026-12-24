@@ -56,10 +56,36 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 
 - 把 `name` 改成你的 MCP 名，把 `__MCP_COMMAND__` 改成自己的变量名（如 `__MY_MCP_BIN__`），
   在 `gagents.yaml` 里写 `MY_MCP_BIN: "/absolute/path/to/your-mcp"`；`args` 按该 MCP 参数填写。
-- `stdio` 的 `command` 必须是 `__UPPER_SNAKE__` 占位符（仓库里不能写机器路径）；`args`、`env`、
-  `headers` 的值才支持 `${VAR}` 运行期环境变量展开。
-- `sse` / `streamable_http` 的 `url` 写真实地址或也可用 `__VAR__`。
+- `stdio` 的 `command`：机器相关可执行文件必须用 `__UPPER_SNAKE__` 占位符（仓库里不能写机器
+  路径）；标准系统命令可直接写绝对路径（如 `/bin/sh`，实际参数放 `args` 并用占位符，如
+  `"args": ["-c", "exec \"__MY_MCP_BIN__\" --serve"]`）；也可写 PATH 中的命令名。不能写 `~`
+  或相对路径。`args`、`env`、`headers` 的值支持 `${VAR}` 运行期环境变量展开。
 - 不需要 `apis/`、`gen-skills`、`LIMBS_BIN`。
+
+## 远程 MCP（sse / streamable_http）
+
+模板位于 `templates/mcp-remote.json`：
+
+```json
+{
+  "name": "remote-tools",
+  "type": "streamable_http",
+  "description": "远程 MCP 服务",
+  "isActive": true,
+  "error_policy": "report",
+  "baseUrl": "__REMOTE_MCP_URL__",
+  "headers": {
+    "Authorization": "Bearer ${REMOTE_MCP_TOKEN}"
+  }
+}
+```
+
+- 远程类型用 `baseUrl`（不是 `url`），必填；Groot 不对 `baseUrl` 做环境变量展开，随机器或环境
+  变化时用 `__VAR__` 占位符（在 `gagents.yaml` 定义同名变量）。
+- `headers` 的值支持 `${VAR}`，令牌由 Groot 进程环境提供，**不写进仓库**；`$${VAR}` 是
+  limbs api-proxy 的写法，不要混用。
+- 不要覆盖 `Content-Type`、`Mcp-Session-Id`、`Mcp-Protocol-Version` 等传输层必需头。
+- `./ga check` 会校验远程 MCP 的 `baseUrl` 非空。
 
 ## 占位符与变量
 
@@ -82,7 +108,8 @@ MY_MCP_BIN: "/absolute/path/to/your-mcp"
 ```
 
 不需要改脚本：部署渲染是通用的。变量未定义或为空时部署在预检阶段中止。
-Groot 对 stdio 的 `command` 不做环境变量展开，所以可执行文件路径必须用 `__VAR__` 占位符渲染。
+Groot 对 stdio 的 `command` 不做环境变量展开：机器相关可执行文件必须用 `__VAR__` 占位符渲染，
+标准系统命令（如 `/bin/sh`）可直接写绝对路径。
 
 ---
 
@@ -175,7 +202,8 @@ Groot 对 stdio 的 `command` 不做环境变量展开，所以可执行文件�
 
 ## 验证清单
 
-- [ ] `./ga check <agent>` 通过（JSON 合法、顶层为对象、`isActive` 为 `true`、`command` 为占位符）。
+- [ ] `./ga check <agent>` 通过（JSON 合法、顶层为对象、`isActive` 为 `true`、stdio `command` 合规、
+  远程 MCP 有 `baseUrl`）。
 - [ ] `./ga deploy <agent> [apis]` 预检通过；目标目录里的占位符已全部渲染。
 - [ ] 重启 Groot 后 `/web/health` 中该 MCP 无 `error` 且 `tools_count` 符合预期。
 - [ ] `/web/tools`（Cookie + `X-Agent-Name`）能看到预期工具。

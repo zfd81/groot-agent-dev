@@ -113,11 +113,51 @@ def test_check_missing_readme_fails(ws: Path, fake_groot):
 
 def test_check_missing_section_fails(ws: Path, fake_groot):
     agent = _setup_valid(ws, fake_groot)
-    text = _valid_readme().replace("## 4. 配置", "## 配置说明")
+    text = _valid_readme().replace("## 4. 配置", "## 4. 其他")
     (agent / "README.md").write_text(text, encoding="utf-8")
     result = _check(ws)
     assert result.returncode != 0
     assert "缺少章节" in result.stdout
+
+
+def test_check_readme_with_extra_sections_passes(ws: Path, fake_groot):
+    agent = _setup_valid(ws, fake_groot)
+    alt = """# demo-agent — 使用手册
+
+## 1. 这是什么 / 什么时候用
+说明。
+
+## 2. 前置依赖
+依赖。
+
+## 3. 包含的资产
+资产。
+
+## 4. 配置
+配置。
+
+## 5. 安装外部工具
+安装步骤。
+
+## 6. 部署
+部署步骤。
+
+## 7. 验证
+验证步骤。
+
+## 8. 排错
+排错表。
+
+## 9. 运维
+运维说明。
+
+## 10. 安全
+安全说明。
+"""
+    (agent / "README.md").write_text(alt, encoding="utf-8")
+    result = _check(ws)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "结果: 通过" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -221,6 +261,43 @@ def test_check_mcp_command_machine_path_fails(ws: Path, fake_groot):
     result = _check(ws)
     assert result.returncode != 0
     assert "command" in result.stdout
+
+
+def test_check_mcp_command_standard_binary_passes(ws: Path, fake_groot):
+    agent = _setup_valid(ws, fake_groot)
+    data = _valid_mcp()
+    data["name"] = "sh-wrapper"
+    data["command"] = "/bin/sh"
+    data["args"] = ["-c", "exec \"__MY_MCP_BIN__\" --serve"]
+    data["env"] = {}
+    (agent / "mcp" / "api-proxy.json").unlink()
+    (agent / "mcp" / "sh-wrapper.json").write_text(json.dumps(data), encoding="utf-8")
+    with (ws / "gagents.yaml").open("a", encoding="utf-8") as fh:
+        fh.write("MY_MCP_BIN: /usr/local/bin/my-mcp\n")
+    result = _check(ws)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_check_remote_mcp_requires_base_url(ws: Path, fake_groot):
+    agent = _setup_valid(ws, fake_groot)
+    remote = {
+        "name": "remote-tools",
+        "type": "streamable_http",
+        "description": "远程 MCP",
+        "isActive": True,
+        "baseUrl": "__REMOTE_MCP_URL__",
+        "headers": {"Authorization": "Bearer ${REMOTE_MCP_TOKEN}"},
+    }
+    (agent / "mcp" / "remote.json").write_text(json.dumps(remote), encoding="utf-8")
+    with (ws / "gagents.yaml").open("a", encoding="utf-8") as fh:
+        fh.write("REMOTE_MCP_URL: https://example.com/mcp\n")
+    result = _check(ws)
+    assert result.returncode == 0, result.stdout + result.stderr
+    remote.pop("baseUrl")
+    (agent / "mcp" / "remote.json").write_text(json.dumps(remote), encoding="utf-8")
+    result = _check(ws)
+    assert result.returncode != 0
+    assert "baseUrl" in result.stdout
 
 
 def test_check_mcp_undefined_placeholder_fails(ws: Path, fake_groot):

@@ -56,7 +56,7 @@ CMD_ALLOWED_DIRS: ""
 
 | 文件 | 说明 |
 |------|------|
-| `gagents.yaml` | 唯一本机配置；已存在且无 `--force` 时报错不覆盖 |
+| `gagents.yaml` | 唯一本机配置；已存在且无 `--force` 时保留原文件（只补齐其余生成物），覆盖需 `--force` |
 | `ga` | 可执行入口命令，转发到技能目录 `scripts/`；内嵌技能目录默认路径 |
 | `AGENTS.md`、`CLAUDE.md` | 带 `<!-- groot-agent-dev:start/end -->` 标记的工作区规则；已有文件保留原文并追加，重复运行不重复追加 |
 | `.gitignore` | 追加 `gagents.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |
@@ -72,8 +72,9 @@ CMD_ALLOWED_DIRS: ""
 | `$${SOME_ENV}` | limbs 自己（每次调用时） | 只出现在 `apis/*.json` 的 `auth` 与模板里引用凭证（仅 limbs） |
 
 - 仓库资产里**不写机器路径**，一律用 `__VAR__`；变量未定义或为空时部署/生成在预检阶段中止。
-- `command` 字段（stdio MCP）写 `__VAR__` 占位符（例如自定义 MCP 用 `__MY_MCP_BIN__`，
-  limbs 用 `__LIMBS_BIN__`）；Groot 不对 `command` 做环境变量展开。
+- `command` 字段（stdio MCP）对机器相关可执行文件写 `__VAR__` 占位符（例如自定义 MCP 用
+  `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`）；标准系统命令也可直接写绝对路径（如 `/bin/sh`，
+  配合 `args` 里的占位符）；不能写 `~` 或相对路径。Groot 不对 `command` 做环境变量展开。
 - 渲染只处理 `__UPPER_SNAKE__`，不会改写 `${VAR}` 与 `$${VAR}`。
 
 ## 环境变量

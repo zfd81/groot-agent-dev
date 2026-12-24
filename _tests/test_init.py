@@ -62,16 +62,32 @@ def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> 
     assert not (ws / "demo").exists()
 
 
-def test_init_existing_config_requires_force(ws: Path, fake_groot: dict[str, Path]) -> None:
+def test_init_existing_config_preserved_until_force(ws: Path, fake_groot: dict[str, Path]) -> None:
     assert _init(ws, fake_groot).returncode == 0
     before = (ws / "gagents.yaml").read_text(encoding="utf-8")
     result = _init(ws, fake_groot, "--url", "http://localhost:1234")
-    assert result.returncode != 0
-    assert "gagents.yaml" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "gagents.yaml" in result.stdout
     assert (ws / "gagents.yaml").read_text(encoding="utf-8") == before
     forced = _init(ws, fake_groot, "--url", "http://localhost:1234", "--force")
     assert forced.returncode == 0, forced.stderr
     assert "GROOT_URL: http://localhost:1234" in (ws / "gagents.yaml").read_text(encoding="utf-8")
+
+
+def test_init_attaches_existing_workspace_and_adds_ga(ws: Path, fake_groot: dict[str, Path]) -> None:
+    (ws / "gagents.yaml").write_text(
+        f"GROOT_HOME: {fake_groot['groot_home']}\nGROOT_URL: http://localhost:7777\n",
+        encoding="utf-8",
+    )
+    (ws / "CLAUDE.md").write_text("# 项目规则\n\n已有内容\n", encoding="utf-8")
+    result = _init(ws, fake_groot)
+    assert result.returncode == 0, result.stderr
+    assert "GROOT_URL: http://localhost:7777" in (ws / "gagents.yaml").read_text(encoding="utf-8")
+    assert (ws / "ga").is_file() and os.access(ws / "ga", os.X_OK)
+    claude = (ws / "CLAUDE.md").read_text(encoding="utf-8")
+    assert claude.startswith("# 项目规则\n\n已有内容\n")
+    assert claude.count("<!-- groot-agent-dev:start -->") == 1
+    assert (ws / "AGENTS.md").is_file()
 
 
 def test_init_preserves_existing_rules_and_gitignore(ws: Path, fake_groot: dict[str, Path]) -> None:

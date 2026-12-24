@@ -9,7 +9,8 @@
 - 一级目录中含 `agent.md` 的是 Agent 目录，目录名即 Agent 名：匹配
   `^[A-Za-z][A-Za-z0-9_-]{0,30}$`，不能叫 `groot` 或 `apis`。
 - MCP 配置写 `<agent>/mcp/<name>.json`：`isActive` 显式为 `true`，`command` 用 `__VAR__`
-  占位符；占位符对应的变量（如自定义的 `MY_MCP_BIN`）加到本机 `gagents.yaml`。
+  占位符或标准系统命令（如 `/bin/sh`）；远程 MCP 写 `baseUrl`；占位符对应的变量（如自定义的
+  `MY_MCP_BIN`）加到本机 `gagents.yaml`。
 - 仅当使用 limbs 的 api-proxy 时：API 定义放 `apis/<name>.json`，用
   `./ga gen-skills <agent> [api...]` 生成 Skill，生成物不得手改。
 - 机器路径只写 `__UPPER_SNAKE__` 占位符，变量放本机 `gagents.yaml`（git 忽略）；

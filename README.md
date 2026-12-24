@@ -71,7 +71,7 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 ├── apis/<api-name>.json       # 可选：limbs api-proxy 的全局 API 定义（仅用 limbs 时）
 ├── <agent>/                   # 一级目录含 agent.md 即 Agent，目录名即 Agent 名
 │   ├── agent.md               # Agent 定义：frontmatter + 系统提示词
-│   ├── README.md              # 使用手册（7 节骨架，不随部署发布）
+│   ├── README.md              # 使用手册（7 个核心章节，不随部署发布）
 │   ├── mcp/<name>.json        # 该 Agent 的 MCP 配置
 │   └── skills/<name>/SKILL.md # Skill
 └── docs/superpowers/{specs,plans}/   # 设计文档与实施计划
@@ -103,7 +103,7 @@ skills/groot-agent-dev/
 │   ├── config.md              # gagents.yaml、占位符、环境变量、init 生成文件
 │   ├── agent-contract.md      # agent.md / SKILL.md / mcp / apis 格式与运行期行为
 │   ├── workflow.md            # 命令、部署、gen-skills、校验、冒烟、排错、清单
-│   ├── readme-spec.md         # Agent 使用手册规范（7 节骨架、写作规则、自检）
+│   ├── readme-spec.md         # Agent 使用手册规范（7 个核心章节、写作规则、自检）
 │   └── mcp-cookbook.md        # 通用 MCP 配置步骤（含可选 limbs 模板）
 ├── scripts/
 │   ├── _common.sh             # 工作区/配置解析、占位符预检与渲染
@@ -133,6 +133,6 @@ python3 -m pytest _tests -q
 - 本技能负责 Agent 资产（`agent.md`、Skills、MCP 配置、使用手册；使用 limbs 时还包括 api-proxy
   的 API 定义）；**不负责 Python 插件开发**（插件技能是 `groot-plugin-dev`）。
 - **不默认绑定 limbs**：MCP 配置是 Groot 通用格式（任意 `stdio`/`sse`/`streamable_http`），
-  `command` 用 `__VAR__` 占位符；limbs 仅作为可选的现成 MCP 实现与 `gen-skills` 命令提供。
+  `command` 用 `__VAR__` 占位符或标准系统命令（如 `/bin/sh`），远程类型用 `baseUrl`；limbs 仅作为可选的现成 MCP 实现与 `gen-skills` 命令提供。
 - 技能只写工作区文件与部署目标，不自动重启 Groot、不自动 git commit。
 - 冒烟脚本验证平台链路与资产加载；回答质量需要真实对话回归。

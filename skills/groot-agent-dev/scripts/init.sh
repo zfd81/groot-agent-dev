@@ -12,7 +12,7 @@ usage() {
   --url URL                本机 Groot 访问地址，默认 http://localhost:8080
   --api-key KEY            Groot API Key，默认空
   --skill-dir PATH         技能目录（默认按本脚本位置推导），写入 ga 的默认定位路径
-  --force                  已存在 gagents.yaml 时覆盖重写
+  --force                  已存在 gagents.yaml 时覆盖重写（不加则保留原配置，仅补齐 ga/规则/.gitignore）
 
 limbs 相关的可选变量（LIMBS_BIN / API_DIR / CMD_ALLOWED_DIRS）与自定义 MCP 变量不通过参数
 传入：生成 gagents.yaml 时以注释形式列出，使用时直接编辑 gagents.yaml 取消注释并填写。
@@ -53,24 +53,28 @@ fi
 
 groot_home_written="${groot_home_arg:-~/.groot}"
 
+existing_config=0
 if [ -f "$workspace/gagents.yaml" ] && [ "$force" -ne 1 ]; then
-  echo "错误: $workspace/gagents.yaml 已存在；确认覆盖请加 --force" >&2
-  exit 1
+  existing_config=1
 fi
 
-# 1) 本机配置
-{
-  printf '# Groot Agent 工作区配置（由 groot-agent-dev init.sh 生成；扁平 YAML，值里不要有 #）\n'
-  printf '# 本文件已被 git 忽略（含本机路径与 Key，不要提交）；字段说明见技能目录 references/config.md。\n'
-  printf 'GROOT_HOME: %s\n' "$groot_home_written"
-  printf 'GROOT_URL: %s\n' "$base_url"
-  printf 'GROOT_API_KEY: "%s"\n' "$api_key"
-  printf '# 以下为可选配置（不使用 limbs 时保持注释即可；使用时取消注释并填写）：\n'
-  printf '# LIMBS_BIN: "/absolute/path/to/limbs"\n'
-  printf '# API_DIR: ~/.groot/api\n'
-  printf '# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"\n'
-  printf '# 使用自定义 MCP 时可直接追加自己的变量（如 MY_MCP_BIN）。\n'
-} > "$workspace/gagents.yaml"
+# 1) 本机配置（已有配置且未 --force 时保留原文件，仅补齐入口命令、规则与 .gitignore）
+if [ "$existing_config" -eq 1 ]; then
+  echo "提示: 已存在 $workspace/gagents.yaml，保留原配置（覆盖请加 --force）"
+else
+  {
+    printf '# Groot Agent 工作区配置（由 groot-agent-dev init.sh 生成；扁平 YAML，值里不要有 #）\n'
+    printf '# 本文件已被 git 忽略（含本机路径与 Key，不要提交）；字段说明见技能目录 references/config.md。\n'
+    printf 'GROOT_HOME: %s\n' "$groot_home_written"
+    printf 'GROOT_URL: %s\n' "$base_url"
+    printf 'GROOT_API_KEY: "%s"\n' "$api_key"
+    printf '# 以下为可选配置（不使用 limbs 时保持注释即可；使用时取消注释并填写）：\n'
+    printf '# LIMBS_BIN: "/absolute/path/to/limbs"\n'
+    printf '# API_DIR: ~/.groot/api\n'
+    printf '# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"\n'
+    printf '# 使用自定义 MCP 时可直接追加自己的变量（如 MY_MCP_BIN）。\n'
+  } > "$workspace/gagents.yaml"
+fi
 
 # 2) 入口命令 ga
 python3 - "$templates_dir/ga" "$workspace/ga" "$skill_dir" <<'PY'
@@ -119,8 +123,12 @@ if [ "$found_sp" -ne 1 ]; then
   echo "提示: 未检测到 Superpowers（或兼容技能集）；请在所用 agent 中安装 Superpowers（如 superpowers@claude-plugins-official 或对应 agent 的 skills/plugins 机制）" >&2
 fi
 
+if [ "$existing_config" -eq 1 ]; then
+  echo "已接入 Groot Agent 工作区（保留已有配置）: $workspace"
+else
+  echo "已初始化 Groot Agent 工作区: $workspace"
+fi
 cat <<EOF
-已初始化 Groot Agent 工作区: $workspace
   配置:      $workspace/gagents.yaml（已 git 忽略，不要提交）
   入口命令:  $workspace/ga
   工作区规则: $workspace/AGENTS.md、$workspace/CLAUDE.md

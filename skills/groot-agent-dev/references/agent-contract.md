@@ -38,8 +38,9 @@ description: "一句话写清什么时候必须使用本 Skill"  # 常驻模型�
 
 - 只扫描 `skills/` 的**一级子目录**下的 `SKILL.md`（文件名固定）；嵌套目录不会加载。
 - `name`、`description` 是模型可见信息；`description` 必须写触发场景。
-- `dependencies` 字段不生效，需要依赖就写进正文步骤；`context`（`fork`/`fork_with_context`）、
-  `agent`、`model` 等字段按当前 Groot 版本文档使用。
+- `dependencies` 字段不生效，需要依赖就写进正文步骤；`context`（`inline` 默认 / `fork` /
+  `fork_with_context`）、`agent`、`model` 等字段按当前 Groot 版本文档使用；正文引用相对路径时
+  以加载时返回的 BaseDirectory 转绝对路径。
 - 由 `limbs api-proxy gen-skills` 生成的 `SKILL.md` 带生成标记，**禁止手改**；改 API 定义后
   重新运行 `./ga gen-skills`。
 - **Skill 目录每次请求实时扫描**：新增/修改/删除下一次调用即生效，不需要重启。
@@ -64,12 +65,20 @@ description: "一句话写清什么时候必须使用本 Skill"  # 常驻模型�
 
 - `isActive` **必须显式写 `true`**；省略或 `false` 时不会连接、不出现在健康检查中。
 - `type` 只支持 `stdio`、`sse`、`streamable_http`。
-- `command`（stdio）写 `__VAR__` 占位符（部署时渲染为绝对路径，自定义 MCP 用如
-  `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`；变量在 `gagents.yaml` 加同名键）；Groot 不对
-  `command` 做环境变量展开。`args`、`env`、`headers` 的值支持 `${VAR}` 环境变量展开。
+- `stdio`：`command` 对机器相关可执行文件写 `__VAR__` 占位符（部署时渲染为绝对路径，自定义
+  MCP 用如 `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`；变量在 `gagents.yaml` 加同名键）；
+  标准系统命令可直接写绝对路径（如 `/bin/sh`，由 `args` 里的占位符传入实际参数）；也可写 PATH
+  中的命令名。不能写 `~` 或相对路径。Groot 不对 `command` 做环境变量展开。`args`、`env` 的
+  值支持 `${VAR}` 环境变量展开。
+- `sse` / `streamable_http`（远程 MCP）：写 `baseUrl`（必填，Groot 不对它做环境变量展开，
+  随环境变化时用 `__VAR__` 占位符）、`headers`（值支持 `${VAR}`，凭证由 Groot 进程环境注入）。
+  不要覆盖 `Content-Type`、`Mcp-Session-Id` 等传输层必需请求头。示例见
+  `templates/mcp-remote.json`。
 - `tools` 省略或 `[]` = 放行该 MCP 报告的全部工具；写了只放行列出的名字（精确、区分大小写）。
 - 同一 Agent 内 `name` 唯一，建议文件名与 `name` 一致；不同 MCP 工具同名时后加载覆盖先加载。
 - `env` 只能引用变量名或 `__VAR__` 占位符，禁止硬编码密钥。
+- 若 MCP 依赖预先存在的本地目录或外部插件（如文件输出目录、下载插件），在手册「部署步骤」写明
+  创建/对齐方式，并在设计文档记录依赖来源与失败表现。
 - `error_policy`：`report`（默认）工具失败返回 `error: true` 的工具结果，本轮继续；
   `abort` 失败即终止整轮。另有 `timeout_seconds`、`max_consecutive_failures`。
   错误信封：`{"type":"groot_tool_error","code":"...","message":"...","detail":"..."}`，

@@ -35,9 +35,10 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
 
    `init.sh` 生成 `gagents.yaml`（唯一本机配置，git 忽略）、`./ga`、`AGENTS.md`、
    `CLAUDE.md`（带标记规则片段，已有文件保留原文并追加）与 `.gitignore` 条目。已存在
-   `gagents.yaml` 时不重复初始化；覆盖需 `--force`。
-3. 已有 `gagents.yaml` 时直接读取，不要重复初始化。工作区根下的 `docs/superpowers/specs/`
-   放设计文档、`docs/superpowers/plans/` 放实施计划。
+   `gagents.yaml` 时保留原配置，只补齐 `ga`、规则片段与 `.gitignore`（覆盖配置需 `--force`）。
+3. 已有 `gagents.yaml` 时直接读取；若工作区还没有 `./ga`，运行上面的 `init.sh` 接入（不会覆盖
+   已有配置）。工作区根下的 `docs/superpowers/specs/` 放设计文档、`docs/superpowers/plans/`
+   放实施计划。
 
 ## 动手前先读参考文档
 
@@ -46,7 +47,7 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
 - `config.md`：`gagents.yaml` 字段、三种占位符、`init.sh` 生成的文件、环境变量与工作区发现
 - `agent-contract.md`：`agent.md` / `SKILL.md` / `mcp/*.json` / `apis/*.json` 格式与运行期行为（**写或改任何资产前必读**）
 - `workflow.md`：命令、部署、gen-skills、校验、冒烟、删除、排错速查与发布前清单
-- `readme-spec.md`：Agent 使用手册（`README.md`）固定 7 节骨架、每节必答与自检
+- `readme-spec.md`：Agent 使用手册（`README.md`）推荐 7 节骨架（可额外加节）、每节必答与自检
 - `mcp-cookbook.md`：通用 MCP 配置步骤与模板（limbs 的四种 MCP 作为可选附录）
 
 ## 强制 Superpowers 流程
@@ -79,7 +80,7 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    limbs），写设计文档与 `writing-plans` 计划；`./ga new <agent>` 建骨架（`agent.md`、
    `README.md`、`mcp/`、`skills/`）；写 `agent.md`、`skills/<name>/SKILL.md`；需要 MCP 时按
    `mcp-cookbook.md` 写 `<agent>/mcp/<name>.json`（`command` 用 `__VAR__` 占位符，如自定义
-   `__MY_MCP_BIN__`，在 `gagents.yaml` 加同名变量）；仅使用 limbs api-proxy 时再写
+   `__MY_MCP_BIN__`；标准系统命令可直接写绝对路径如 `/bin/sh`；远程 MCP 用 `baseUrl`）；仅使用 limbs api-proxy 时再写
    `apis/<name>.json` 并 `./ga gen-skills <agent> <api_name...>`；`./ga check <agent>`；按
    `readme-spec.md` 写完 `README.md` 再 `./ga check`；`./ga deploy <agent> [apis]`；提醒用户
    重启 Groot；`./ga smoke <agent>` 并做一次真实对话。
@@ -88,7 +89,8 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    `./ga gen-skills` → `./ga check` → `./ga deploy` → 提醒重启 Groot → `./ga smoke` →
    同步 README 对应章节。
 3. **新增 MCP**：读 `mcp-cookbook.md`，写 `<agent>/mcp/<name>.json`（`isActive` 显式 `true`、
-   `command` 为 `__VAR__` 占位符、`name` 同 Agent 唯一；通用模板 `templates/mcp-generic.json`），
+   `command` 为 `__VAR__` 占位符（或标准系统命令如 `/bin/sh`）、`name` 同 Agent 唯一；
+   通用模板 `templates/mcp-generic.json`、远程模板 `templates/mcp-remote.json`），
    新路径变量只加到 `gagents.yaml`（与 `.example`），不改脚本；`./ga deploy <agent>` 后重启
    Groot，核对 `/web/health`、`/web/tools`。
 4. **新增 API 与生成 Skill（可选，仅使用 limbs api-proxy）**：若用户已装 limbs 并选择
@@ -126,14 +128,15 @@ agent 按其 skills/plugins 机制），不要绕过流程。
   Skill 目录名与 `SKILL.md` frontmatter `name` 一致且匹配 `^[A-Za-z][A-Za-z0-9_-]{0,63}$`。
 - **资产格式**：非 `groot` 的 `agent.md` 必须有非空 `description`；`agents` 不列自身/`groot`；
   `mcp/*.json` 的 `isActive` 必须显式 `true`、`type` 只支持 `stdio`/`sse`/`streamable_http`、
-  stdio 的 `command` 用 `__VAR__` 占位符（如 `__MY_MCP_BIN__`）；使用 limbs api-proxy 时
+  stdio 的 `command` 用 `__VAR__` 占位符（如 `__MY_MCP_BIN__`）或标准系统命令（如 `/bin/sh`），
+  远程类型写 `baseUrl`；使用 limbs api-proxy 时
   `apis/*.json` 的 `description` 必填且 ≤1024 字符。
 - **占位符**：仓库资产只写 `__UPPER_SNAKE__` 占位符，机器路径与凭证变量放本机 `gagents.yaml`；
   `${VAR}` 与 `$${VAR}` 不被渲染；变量缺失或为空时部署/生成在预检阶段中止。
 - **安全**：任何密钥、令牌不写进仓库资产、使用手册、日志或示例；手册里只写变量名与
   `<your-xxx>` 占位；使用 limbs 时 `CMD_ALLOWED_DIRS` 必须位于工作区内、不把 `/` 放进
   `file-system` 白名单。
-- **每 Agent 必须有 `README.md`**：按 `readme-spec.md` 的 7 节骨架写，给人和 AI 照着部署与验证；
+- **每 Agent 必须有 `README.md`**：按 `readme-spec.md` 的 7 个核心章节写（可额外加节），给人和 AI 照着部署与验证；
   它是仓库侧文档，不随部署发布（`deploy.sh` 排除根级 `README.md`）。
 - **生效方式**：`agent.md`、`mcp/`、`apis/` 改动需重启 Groot；`skills/` 下一次请求即生效；
   技能脚本不自动重启 Groot、不自动 git commit，只提醒用户。

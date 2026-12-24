@@ -10,9 +10,10 @@ usage() {
   - 不给 Agent：校验全部一级目录含 agent.md 的 Agent + apis/*.json（若有）
   - 给 Agent：只校验列出的 Agent
 校验项：Agent 命名、agent.md frontmatter（description/agents）、skills（name/description）、
-MCP（JSON、name 唯一、isActive 显式 true、type、stdio command 用 __VAR__ 占位符）、
+MCP（JSON、name 唯一、isActive 显式 true、type、stdio command 为 __VAR__ 占位符或标准系统命令、
+远程 MCP 有 baseUrl）、
 apis（JSON、字段、parameters 声明与 required/default 互斥、auth 不接受 ${param}）、
-README.md（存在、7 节固定骨架、无密钥特征与机器路径）、资产无机器路径与未定义占位符。
+README.md（存在、7 个核心章节、无密钥特征与机器路径）、资产无机器路径与未定义占位符。
 每个问题输出一行 [FAIL]，全部通过输出 结果: 通过；否则 结果: 失败 并退出 1。
 USAGE
 }
@@ -192,7 +193,7 @@ check_agent() {
   fi
 
   if [ -d "$adir/mcp" ]; then
-    local mfile mlabel mname mtype mcmd seen mcp_count
+    local mfile mlabel mname mtype mcmd mbase seen mcp_count
     seen="|"
     mcp_count=0
     for mfile in "$adir"/mcp/*.json; do
@@ -226,8 +227,21 @@ check_agent() {
       esac
       if [ "$mtype" = "stdio" ]; then
         mcmd="$(jq -r '.command // empty' "$mfile")"
-        if ! printf '%s' "$mcmd" | grep -Eq '^__[A-Z][A-Z0-9_]*__$'; then
-          fail "$mlabel: command 必须为 __VAR__ 占位符（如 __MY_MCP_BIN__ 或 __LIMBS_BIN__），不能写机器路径"
+        if [ -z "$mcmd" ]; then
+          fail "$mlabel: 缺少 command"
+        elif printf '%s' "$mcmd" | grep -Eq '^__[A-Z][A-Z0-9_]*__$'; then
+          :
+        elif printf '%s' "$mcmd" | grep -Eq '^/(usr/)?(s?bin)/[A-Za-z0-9._+-]+$'; then
+          :
+        elif printf '%s' "$mcmd" | grep -Eq '^[A-Za-z0-9._+-]+$'; then
+          :
+        else
+          fail "$mlabel: command 应为 __VAR__ 占位符、标准系统命令（如 /bin/sh）或 PATH 中的命令名，不能写机器路径、~ 或相对路径: $mcmd"
+        fi
+      elif [ "$mtype" = "sse" ] || [ "$mtype" = "streamable_http" ]; then
+        mbase="$(jq -r '.baseUrl // empty' "$mfile")"
+        if [ -z "$mbase" ]; then
+          fail "$mlabel: $mtype 类型缺少 baseUrl"
         fi
       fi
       check_placeholders "$mfile" "$mlabel"
@@ -246,16 +260,18 @@ check_agent() {
     if [ ! -s "$readme" ]; then
       fail "Agent $name: README.md 为空"
     fi
+    local headings
+    headings="$(grep -E '^#{2,6}[[:space:]]' "$readme" || true)"
     for sec in \
-      "## 1. 这是什么 / 什么时候用" \
-      "## 2. 前置依赖" \
-      "## 3. 包含的资产" \
-      "## 4. 配置" \
-      "## 5. 部署步骤" \
-      "## 6. 验证" \
-      "## 7. 生效方式与常见故障"; do
-      if ! grep -Fq "$sec" "$readme"; then
-        fail "Agent $name: README.md 缺少章节: $sec"
+      "这是什么|什么时候用" \
+      "前置依赖" \
+      "包含的资产" \
+      "配置" \
+      "部署" \
+      "验证" \
+      "生效方式|常见故障|排错"; do
+      if ! printf '%s\n' "$headings" | grep -Eq "$sec"; then
+        fail "Agent $name: README.md 缺少章节（匹配: ${sec}）"
       fi
     done
     if grep -q 'TODO' "$readme"; then

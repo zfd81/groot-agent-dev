@@ -1,0 +1,11 @@
+{
+  "name": "remote-tools",
+  "type": "streamable_http",
+  "description": "远程 MCP 服务",
+  "isActive": true,
+  "error_policy": "report",
+  "baseUrl": "__REMOTE_MCP_URL__",
+  "headers": {
+    "Authorization": "Bearer ${REMOTE_MCP_TOKEN}"
+  }
+}

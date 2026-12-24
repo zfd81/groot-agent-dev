@@ -31,7 +31,8 @@ verification-before-completion → 更新手册 → requesting-code-review。子
    `http://localhost:8080`）、`GROOT_API_KEY`（可空，Web 界面创建）。
 3. 在当前目录运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ...`，
    写出 `gagents.yaml`（唯一本机配置，字段参考技能目录 `templates/gagents.example.yaml`）、`ga`、
-   `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `gagents.yaml` 时不清空（覆盖需 `--force`）。
+   `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `gagents.yaml` 时保留原配置，只补齐
+   `ga`、规则与 `.gitignore`（可用于接入已有工作区；覆盖配置需 `--force`）。
    `gagents.yaml` 中已注释列出可选键：使用 limbs 时取消注释并填写 `LIMBS_BIN`、`API_DIR`
    （默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（默认当前目录）；使用自定义 MCP 时直接追加
    自己的变量（如 `MY_MCP_BIN`）。**仅当使用 limbs 提供的 MCP 时才需要 limbs 相关键。**
@@ -48,11 +49,12 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 3. `./ga new <agent>` 建骨架；按 `agent-contract.md` 写 `agent.md`、`skills/<name>/SKILL.md`。
 4. 需要 MCP 时按 `mcp-cookbook.md`：通用 MCP 写 `<agent>/mcp/<name>.json`（模板
    `templates/mcp-generic.json`），机器路径只写 `__VAR__`，新变量加到 `gagents.yaml` 与
-   `command` 用自定义变量（如 `__MY_MCP_BIN__`）。
+   `command` 用自定义变量（如 `__MY_MCP_BIN__`），标准系统命令可直接写 `/bin/sh`；远程 MCP 用
+   `baseUrl` 并加 `headers`（模板 `templates/mcp-remote.json`）。
 5. 可选（仅使用 limbs api-proxy 时）：写 `apis/<name>.json`，`./ga gen-skills <agent> <api_name...>`
    生成 Skill（生成物不得手改），并在 Agent 的 `mcp/api-proxy.json` 配置 api-proxy。
 6. `./ga check <agent>` 通过。
-7. 按 `readme-spec.md` 写完 `<agent>/README.md`（7 节固定骨架），再跑一次 `./ga check`。
+7. 按 `readme-spec.md` 写完 `<agent>/README.md`（7 个核心章节，可额外加节），再跑一次 `./ga check`。
 8. `./ga deploy <agent> [apis]`；提醒用户**重启 Groot**。
 9. `./ga smoke <agent>`；有 Key 时再跑一次真实对话；未执行的层如实说明。
 10. `requesting-code-review` / `receiving-code-review` 处理评审意见；`verification-before-completion`
@@ -104,8 +106,9 @@ verification-before-completion → 更新手册 → requesting-code-review。子
   只校验指定 Agent。
 - 覆盖：Agent 命名、`agent.md` frontmatter（description 非空、agents 不含自身/`groot`）、
   Skill 目录名/`name`/`description`、MCP JSON 合法/name 唯一/`isActive` 显式 `true`/`type`/
-  stdio `command` 为 `__VAR__` 占位符、API 字段与参数模板一致性、`required`/`default` 互斥、
-  `auth` 不接受 `${param}`、README 7 节骨架、`description`/README 不得残留 `TODO` 或 `@AGENT_NAME@` 占位、
+  stdio `command` 合规（`__VAR__` 占位符、标准系统命令或 PATH 命令名）、远程 MCP 有 `baseUrl`、
+  API 字段与参数模板一致性、`required`/`default` 互斥、
+  `auth` 不接受 `${param}`、README 7 个核心章节、`description`/README 不得残留 `TODO` 或 `@AGENT_NAME@` 占位、
   密钥特征与机器绝对路径扫描、顶层必须是 JSON 对象、占位符在配置中已定义。
 - 每个问题输出 `[FAIL] ...`；无问题输出 `结果: 通过`，否则 `结果: 失败` 并退出 1。
 
@@ -157,10 +160,11 @@ GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 ## 发布前检查清单
 
 - [ ] `agent.md` 有非空 `description`，`agents` 不含自身/`groot`；Skill `name` 与目录一致、`description` 写清触发场景。
-- [ ] `mcp/*.json` 的 `isActive` 显式为 `true`；`command` 用 `__VAR__` 占位符；同 Agent 内 `name` 唯一。
+- [ ] `mcp/*.json` 的 `isActive` 显式为 `true`；`command` 用 `__VAR__` 占位符或标准系统命令；
+  远程 MCP 有 `baseUrl`；同 Agent 内 `name` 唯一。
 - [ ] 使用 limbs api-proxy 时：`apis/*.json` 的 `${param}` 已在 `parameters` 声明、`required` 与 `default` 不并存、`auth` 用 `$${ENV_VAR}`；改过后重新运行 `gen-skills`，生成的 `SKILL.md` 未被手改。
 - [ ] 不使用 limbs 时：MCP 的 `command` 使用自定义变量（如 `__MY_MCP_BIN__`）且已在 `gagents.yaml` 定义。
-- [ ] `./ga check` 通过；README 7 节齐全、与资产一致、无密钥与机器路径。
+- [ ] `./ga check` 通过；README 7 个核心章节齐全、与资产一致、无密钥与机器路径。
 - [ ] `./ga deploy` 成功并已提醒重启 Groot；`./ga smoke` 通过（跳过的层已明确说明）。
 - [ ] 未提交 `gagents.yaml` 与任何真实密钥（新增变量只需写在本机 `gagents.yaml` 并在手册第 4 节说明变量名与获取途径）。
 - [ ] 开发过程按 Superpowers 流程执行（设计 → 计划 → TDD → 验证 → 评审）。
