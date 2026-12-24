@@ -1,0 +1,115 @@
+"""技能打包完整性：SKILL.md、references、scripts、templates 与 README。"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from conftest import REPO_ROOT, SCRIPTS_DIR, SKILL_DIR, TEMPLATES_DIR
+
+
+def test_skill_md_frontmatter_and_key_content() -> None:
+    skill_md = SKILL_DIR / "SKILL.md"
+    assert skill_md.is_file()
+    text = skill_md.read_text(encoding="utf-8")
+    assert text.startswith("---\n")
+    front = text.split("---\n", 2)[1]
+    assert "name: groot-agent-dev" in front
+    desc_line = next(l for l in front.splitlines() if l.startswith("description:"))
+    assert len(desc_line.split(":", 1)[1].strip()) >= 20
+    for needle in (
+        "superpowers:brainstorming",
+        "superpowers:writing-plans",
+        "superpowers:test-driven-development",
+        "init.sh",
+        "./ga",
+        "gagents.yaml",
+        "GROOT_HOME",
+        "GROOT_URL",
+        "README.md",
+    ):
+        assert needle in text, needle
+
+
+def test_references_complete() -> None:
+    expected = [
+        "agent-contract.md",
+        "config.md",
+        "workflow.md",
+        "readme-spec.md",
+        "mcp-cookbook.md",
+    ]
+    refs = SKILL_DIR / "references"
+    for name in expected:
+        path = refs / name
+        assert path.is_file(), name
+        assert len(path.read_text(encoding="utf-8").strip()) > 200, name
+
+
+def test_scripts_present_and_executable() -> None:
+    scripts = [
+        "_common.sh",
+        "init.sh",
+        "new-agent.sh",
+        "deploy.sh",
+        "gen-skills.sh",
+        "check.sh",
+        "smoke.sh",
+        "remove-agent.sh",
+        "env.sh",
+    ]
+    for name in scripts:
+        path = SCRIPTS_DIR / name
+        assert path.is_file(), name
+        if name != "_common.sh":
+            assert os.access(path, os.X_OK), name
+
+
+def test_templates_present() -> None:
+    expected = [
+        "ga",
+        "gagents.example.yaml",
+        "workspace-rules.md",
+        "agent.md",
+        "agent-readme.md",
+        "skill.md",
+        "mcp-api-proxy.json",
+        "mcp-cmd-exec.json",
+        "mcp-file-system.json",
+        "mcp-web-fetch.json",
+    ]
+    for name in expected:
+        assert (TEMPLATES_DIR / name).is_file(), name
+    assert "GROOT_HOME" in (TEMPLATES_DIR / "gagents.example.yaml").read_text(encoding="utf-8")
+    assert "GROOT_URL" in (TEMPLATES_DIR / "gagents.example.yaml").read_text(encoding="utf-8")
+
+
+def test_readme_install_and_layout() -> None:
+    readme = REPO_ROOT / "README.md"
+    assert readme.is_file()
+    text = readme.read_text(encoding="utf-8")
+    assert "npx skills add zfd81/groot-agent-dev" in text
+    assert "skills/groot-agent-dev/SKILL.md" in text
+    assert "python3 -m pytest _tests" in text
+
+
+def test_skill_has_no_project_specific_traces_or_secrets() -> None:
+    forbidden = [
+        "/Users/",
+        "/Volumes/",
+        "eyJ",
+        "sk-",
+        "researcher",
+        "weather",
+        "office-worker",
+    ]
+    files = [p for p in SKILL_DIR.rglob("*") if p.is_file()]
+    assert files
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        needles = forbidden
+        if path.name == "check.sh":
+            needles = ["researcher", "weather", "office-worker"]
+        for needle in needles:
+            assert needle not in text, f"{needle} found in {path}"
+            assert needle not in path.name, f"{needle} found in {path.name}"

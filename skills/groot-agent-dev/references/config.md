@@ -1,0 +1,75 @@
+# 工作区配置 `gagents.yaml`
+
+工作区 = 包含 `gagents.yaml` 的目录。脚本从当前目录向上查找，或由环境变量
+`GAGENTS_WORKSPACE` 显式指定；工作区根即 Agent 目录、`apis/` 与 `docs/` 所在目录。
+
+## 字段
+
+```yaml
+# 本机 Groot 工作目录；部署目标是 $GROOT_HOME/agents/<agent>
+GROOT_HOME: ~/.groot
+
+# 本机 Groot 访问地址（不带结尾斜杠）
+GROOT_URL: http://localhost:8080
+
+# Groot API Key：调 /chat/completions、/models 时需要；为空表示未配置
+GROOT_API_KEY: ""
+
+# limbs 可执行文件绝对路径（使用 MCP 与 gen-skills 时必需）
+LIMBS_BIN: ""
+
+# api-proxy 的 API 定义目录；仓库 apis/ 部署到这里；省略时为 $GROOT_HOME/api
+API_DIR: ~/.groot/api
+
+# cmd-exec 允许访问的目录（逗号分隔）；设置时每项必须位于工作区内
+CMD_ALLOWED_DIRS: ""
+```
+
+- `GROOT_HOME`、`GROOT_URL` 必填且非空；缺少时脚本报错退出。
+- 任意自定义键都可用于资产里的 `__VAR__` 占位符（如 `FS_ALLOWED_DIRS`、`DOC_URL`），
+  只需在 `gagents.yaml` 加同名键；新增占位符不需要改脚本。
+- 配置为**扁平 YAML**：只支持顶层 `KEY: VALUE`，不支持嵌套、列表、锚点；支持整行注释与
+  行内 `#` 注释（值里不要出现 `#`）；值可加单引号或双引号；`~`、`${HOME}`、`$HOME` 会展开；
+  相对路径按工作区根目录解析。
+- `gagents.yaml` 已被 `.gitignore` 忽略，**只填本机**；`gagents.yaml.example` 是可提交的模板
+  （值为空或占位），不要在里面写真实凭证。
+
+## 首次初始化生成的文件
+
+`init.sh` 在当前目录写出：
+
+| 文件 | 说明 |
+|------|------|
+| `gagents.yaml` | 本机配置；已存在且无 `--force` 时报错不覆盖 |
+| `gagents.yaml.example` | 模板（已存在不覆盖） |
+| `ga` | 可执行入口命令，转发到技能目录 `scripts/`；内嵌技能目录默认路径 |
+| `AGENTS.md`、`CLAUDE.md` | 带 `<!-- groot-agent-dev:start/end -->` 标记的工作区规则；已有文件保留原文并追加，重复运行不重复追加 |
+| `.gitignore` | 追加 `gagents.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |
+
+`init.sh` 不改 `$GROOT_HOME`、不创建 Agent 目录、不创建 `apis/`、不自动提交。
+
+## 三种占位符（不要混淆）
+
+| 写法 | 谁替换、何时 | 用途 |
+|------|--------------|------|
+| `__LIMBS_BIN__` 等 `__UPPER_SNAKE__` | `deploy.sh` / `gen-skills.sh` 按 `gagents.yaml` 同名变量渲染 | 机器路径与凭证注入（部署时） |
+| `${SOME_ENV}` | Groot 运行期展开 | 只用于 MCP 配置 `args`、`env`、`headers` 的值 |
+| `$${SOME_ENV}` | limbs 自己（每次调用时） | 只出现在 `apis/*.json` 的 `auth` 与模板里引用凭证 |
+
+- 仓库资产里**不写机器路径**，一律用 `__VAR__`；变量未定义或为空时部署/生成在预检阶段中止。
+- `command` 字段（stdio MCP）写 `__LIMBS_BIN__`；Groot 不对 `command` 做环境变量展开。
+- 渲染只处理 `__UPPER_SNAKE__`，不会改写 `${VAR}` 与 `$${VAR}`。
+
+## 环境变量
+
+- `GAGENTS_WORKSPACE`：显式指定工作区根（跳过向上查找）。
+- `GAGENTS_SKILL_DIR`：`_common.sh` 导出的技能目录路径。
+- `GROOT_AGENT_DEV_SKILL`：覆盖 `ga` 查找技能目录。定位顺序：该变量 → 各 agent 标准技能目录
+  （`~/.agents/skills/groot-agent-dev`、`~/.claude/skills/groot-agent-dev`、
+  `~/.codex/skills/groot-agent-dev`、`~/.cursor/skills/groot-agent-dev`、
+  `~/.gemini/skills/groot-agent-dev`）→ Claude 插件缓存
+  `~/.claude/plugins/cache/*/groot-agent-dev/*/skills/groot-agent-dev`（按版本取最新）→
+  `ga` 内嵌路径。
+- `GROOT_URL`、`GROOT_API_KEY`、`GROOT_SESSION`：冒烟脚本中环境变量优先于 `gagents.yaml`。
+- `eval "$(./ga env)"` 导出 `GROOT_HOME`、`GROOT_URL`、`API_DIR`、非空的 `LIMBS_BIN` 与
+  `GROOT_API_KEY`（stdout 是终端时不打印 Key 值）。
