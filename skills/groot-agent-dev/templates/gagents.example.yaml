@@ -1,0 +1,21 @@
+# Groot Agent 工作区配置模板（扁平 YAML：只支持顶层 KEY: VALUE，值里不要出现 #）。
+# 值中的 ~ 与 ${HOME} 会展开；相对路径按工作区根目录解析。
+# 实际配置写入工作区根 gagents.yaml（已 git 忽略）；本文件可提交，仅作模板，值请留空或写占位。
+
+# 本机 Groot 工作目录（部署目标：$GROOT_HOME/agents/<agent>）
+GROOT_HOME: ~/.groot
+
+# 本机 Groot 访问地址（冒烟与手册示例用，不带结尾斜杠）
+GROOT_URL: http://localhost:8080
+
+# Groot API Key（Web 界面「设置 → API Keys」创建）；只填本机 gagents.yaml，不要提交
+GROOT_API_KEY: ""
+
+# limbs 可执行文件绝对路径（api-proxy / cmd-exec / file-system / web-fetch 的入口）
+LIMBS_BIN: ""
+
+# api-proxy 的 API 定义目录（默认 $GROOT_HOME/api）；仓库 apis/ 部署到这里
+API_DIR: ~/.groot/api
+
+# cmd-exec 允许访问的目录（逗号分隔）；设置时必须位于工作区内
+CMD_ALLOWED_DIRS: ""

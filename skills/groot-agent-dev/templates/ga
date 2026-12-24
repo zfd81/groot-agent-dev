@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Groot Agent 工作区入口命令：只做参数分发，实现全部在技能目录的 scripts/。
+set -euo pipefail
+
+SKILL_DIR_DEFAULT="@SKILL_DIR@"
+
+_resolve_skill_dir() {
+  local base candidate found
+  if [ -n "${GROOT_AGENT_DEV_SKILL:-}" ] && [ -f "$GROOT_AGENT_DEV_SKILL/scripts/_common.sh" ]; then
+    printf '%s\n' "$GROOT_AGENT_DEV_SKILL"
+    return 0
+  fi
+  if [ -n "${HOME:-}" ]; then
+    for candidate in \
+      "$HOME/.agents/skills/groot-agent-dev" \
+      "$HOME/.claude/skills/groot-agent-dev" \
+      "$HOME/.codex/skills/groot-agent-dev" \
+      "$HOME/.cursor/skills/groot-agent-dev" \
+      "$HOME/.gemini/skills/groot-agent-dev"; do
+      if [ -f "$candidate/scripts/_common.sh" ]; then
+        printf '%s\n' "$candidate"
+        return 0
+      fi
+    done
+  fi
+  base=""
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    base="$CLAUDE_CONFIG_DIR"
+  elif [ -n "${HOME:-}" ]; then
+    base="$HOME/.claude"
+  fi
+  found=""
+  if [ -n "$base" ]; then
+    found="$(ls -d "$base"/plugins/cache/*/groot-agent-dev/*/skills/groot-agent-dev 2>/dev/null | sort -V | tail -n 1 || true)"
+  fi
+  if [ -n "$found" ] && [ -f "$found/scripts/_common.sh" ]; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+  if [ -n "$SKILL_DIR_DEFAULT" ] && [ -f "$SKILL_DIR_DEFAULT/scripts/_common.sh" ]; then
+    printf '%s\n' "$SKILL_DIR_DEFAULT"
+    return 0
+  fi
+  echo "错误: 找不到 groot-agent-dev 技能目录；请安装技能（npx skills add zfd81/groot-agent-dev）或设置 GROOT_AGENT_DEV_SKILL" >&2
+  return 1
+}
+
+usage() {
+  cat <<'USAGE'
+用法: ./ga <命令> [参数]
+
+命令:
+  new <agent>                     创建 Agent 骨架（agent.md / README.md / mcp / skills）
+  deploy [--dry-run] [元素...]    部署 Agent 与 apis 到本地 Groot：元素为 Agent 名或 apis；
+                                  省略=部署全部 Agent，部署 apis 需显式写 apis
+  gen-skills <agent> [api...]     由 apis/*.json 生成 api-proxy 的 Skill 到该 Agent
+  check [agent...]                静态校验资产与使用手册（无凭证可跑）
+  smoke [agent]                   三层冒烟：健康检查 / API / Web（缺凭证的层跳过）
+  remove <agent> [--yes]          删除 Agent（默认只打印将删除的路径，--yes 执行）
+  env                             输出可 eval 的环境变量：eval "$(./ga env)"
+  help                            显示本帮助
+USAGE
+}
+
+if [ $# -eq 0 ]; then
+  usage
+  exit 0
+fi
+
+skill_dir="$(_resolve_skill_dir)" || exit 1
+scripts_dir="$skill_dir/scripts"
+cmd="$1"
+shift
+
+case "$cmd" in
+  new)        exec "$scripts_dir/new-agent.sh" "$@" ;;
+  deploy)     exec "$scripts_dir/deploy.sh" "$@" ;;
+  gen-skills) exec "$scripts_dir/gen-skills.sh" "$@" ;;
+  check)      exec "$scripts_dir/check.sh" "$@" ;;
+  smoke)      exec "$scripts_dir/smoke.sh" "$@" ;;
+  remove)     exec "$scripts_dir/remove-agent.sh" "$@" ;;
+  env)        exec "$scripts_dir/env.sh" "$@" ;;
+  help|-h|--help) usage ;;
+  *) echo "未知命令: $cmd" >&2; usage >&2; exit 1 ;;
+esac
