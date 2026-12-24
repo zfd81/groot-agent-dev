@@ -27,8 +27,6 @@ def _init(ws: Path, fake_groot: dict[str, Path], *extra: str):
         "http://localhost:9999",
         "--api-key",
         "test-key",
-        "--limbs-bin",
-        "/opt/limbs",
         *extra,
         cwd=ws,
     )
@@ -41,8 +39,13 @@ def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> 
     assert f"GROOT_HOME: {fake_groot['groot_home']}" in config
     assert "GROOT_URL: http://localhost:9999" in config
     assert 'GROOT_API_KEY: "test-key"' in config
-    assert "LIMBS_BIN: /opt/limbs" in config
-    assert f"CMD_ALLOWED_DIRS: {ws.resolve()}" in config
+    active = "\n".join(
+        line for line in config.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    )
+    for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS"):
+        assert f"# {key}:" in config, key
+        assert key not in active, key
     assert not (ws / "gagents.yaml.example").exists()
     ga = ws / "ga"
     assert ga.is_file()
@@ -120,3 +123,9 @@ def test_init_without_limbs_flags_lists_optional_keys_as_comments(ws: Path, fake
     for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS"):
         assert f"# {key}:" in config, key
         assert key not in active, key
+
+
+def test_init_rejects_removed_limbs_flags(ws: Path) -> None:
+    result = run_script("init.sh", "--limbs-bin", "/opt/limbs", cwd=ws)
+    assert result.returncode == 2
+    assert "未知参数" in result.stderr

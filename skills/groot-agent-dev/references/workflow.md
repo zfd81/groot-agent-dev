@@ -28,13 +28,13 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 
 1. 向上找 `gagents.yaml`；找到则直接读取。
 2. 找不到时向用户确认：`GROOT_HOME`（默认 `~/.groot`）、`GROOT_URL`（默认
-   `http://localhost:8080`）、`GROOT_API_KEY`（可空，Web 界面创建）。使用自定义 MCP 时，之后在
-   `gagents.yaml` 里加对应变量（如 `MY_MCP_BIN`）。**仅当使用 limbs 提供的 MCP 时才需要**
-   `LIMBS_BIN`、`API_DIR`（默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（默认当前目录）。
-3. 在当前目录运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ...`
-   （使用 limbs 时再加 `--limbs-bin ... --api-dir ... --cmd-allowed-dirs ...`），
+   `http://localhost:8080`）、`GROOT_API_KEY`（可空，Web 界面创建）。
+3. 在当前目录运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ...`，
    写出 `gagents.yaml`（唯一本机配置，字段参考技能目录 `templates/gagents.example.yaml`）、`ga`、
    `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `gagents.yaml` 时不清空（覆盖需 `--force`）。
+   `gagents.yaml` 中已注释列出可选键：使用 limbs 时取消注释并填写 `LIMBS_BIN`、`API_DIR`
+   （默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（默认当前目录）；使用自定义 MCP 时直接追加
+   自己的变量（如 `MY_MCP_BIN`）。**仅当使用 limbs 提供的 MCP 时才需要 limbs 相关键。**
 4. `init.sh` 不改 `$GROOT_HOME`、不建 Agent 目录、不创建 `apis/`、不自动提交。
 
 ## 2. 创建 Agent

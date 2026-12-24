@@ -23,15 +23,14 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
    - 使用自定义 MCP 时：之后在 `gagents.yaml` 加自己的变量（如 `MY_MCP_BIN`）；
      **不需要 limbs**
    - 仅当使用 limbs 提供的 MCP（`api-proxy`/`cmd-exec`/`file-system`/`web-fetch`）时才需要：
-     `LIMBS_BIN`（limbs 可执行文件绝对路径）、`API_DIR`（默认 `$GROOT_HOME/api`）、
-     `CMD_ALLOWED_DIRS`（默认当前目录，必须在工作区内）
+     `LIMBS_BIN`、`API_DIR`、`CMD_ALLOWED_DIRS`（写入 `gagents.yaml` 中已注释的可选行，
+     用时取消注释并填写）
 
-   运行：
+   运行（只传本地 Groot 三项，可选配置直接编辑生成的 `gagents.yaml`）：
 
    ```bash
    bash <本技能目录>/scripts/init.sh \
      --groot-home ~/.groot --url http://localhost:8080 --api-key ""
-   # 使用 limbs 时再加：--limbs-bin /absolute/path/to/limbs --api-dir ~/.groot/api
    ```
 
    `init.sh` 生成 `gagents.yaml`（唯一本机配置，git 忽略）、`./ga`、`AGENTS.md`、
