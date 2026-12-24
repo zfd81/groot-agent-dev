@@ -48,9 +48,9 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 > 我要创建一个叫 xxx 的 Groot Agent，作用是……
 
 首次使用技能会定位或初始化工作区：确认本地 Groot 的 `GROOT_HOME`（默认 `~/.groot`）、
-`GROOT_URL`（默认 `http://localhost:8080`）、`GROOT_API_KEY`；使用自定义 MCP 时之后在
-`gagents.yaml` 加自己的变量（如 `MY_MCP_BIN`）；仅当使用 limbs 时才需要 `LIMBS_BIN`、`API_DIR`、
-`CMD_ALLOWED_DIRS`（`gagents.yaml` 中已以注释形式列出，用时取消注释并填写）。然后 `init.sh` 生成：
+`GROOT_URL`（默认 `http://localhost:8080`）、`GROOT_API_KEY`。其他变量不预置、没有固定清单：
+资产里每出现一个 `__VAR__` 占位符，就在本机 `gagents.yaml` 追加同名 `KEY: VALUE`（变量名与取值
+由该 MCP/资产决定）。然后 `init.sh` 生成：
 
 | 文件 | 说明 |
 |------|------|

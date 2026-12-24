@@ -17,35 +17,43 @@ GROOT_API_KEY: ""
 ```
 
 - `GROOT_HOME`、`GROOT_URL` 必填且非空；缺少时脚本报错退出。
-- **任意自定义键** 都可用于资产里的 `__VAR__` 占位符：例如 MCP 配置写
-  `"command": "__MY_MCP_BIN__"`，就在 `gagents.yaml` 加 `MY_MCP_BIN: "/absolute/path/to/mcp"`；
-  新增占位符不需要改脚本。这是使用自定义 MCP 的通用机制，不绑定具体 MCP 实现。
+- `GROOT_API_KEY` 可空，由 Web 界面「设置 → API Keys」创建，只写在本机 `gagents.yaml`。
 
-## 可选字段：仅在使用 limbs 时
+## 资产变量（通用规则）
 
-以下字段**不需要**填，除非你使用 [limbs](https://gitee.com/moss81/limbs.git) 提供的 MCP
-（`api-proxy` / `cmd-exec` / `file-system` / `web-fetch`）或其 `api-proxy gen-skills`：
+资产里机器相关或随本机变化的值一律写成 `__UPPER_SNAKE__` 占位符，并在 `gagents.yaml` 用
+**同名顶层 KEY** 定义，部署/生成时替换成它的值：
 
-```yaml
-# limbs 可执行文件绝对路径
-LIMBS_BIN: ""
+- 适用于 `mcp/*.json` 的任意字符串字段（`command`、`args`、`env`、`baseUrl` 等），也适用于
+  `agent.md`、`skills/*/SKILL.md`、`apis/*.json` 中的占位符。
+- **变量名由使用它的 MCP/资产决定，没有固定清单、没有预设参数表**：MCP 需要哪些参数，就在它的
+  配置里写对应占位符，再在 `gagents.yaml` 加同名变量。例如某 MCP 配置写
+  `"command": "__SOME_MCP_BIN__"`，就加 `SOME_MCP_BIN: "/absolute/path/to/some-mcp"`；
+  这里的变量名只是示例，可换成任何 `[A-Z][A-Z0-9_]*` 名字。
+- `init.sh` 不预置任何 MCP/资产变量；新增资产时再按占位符追加。变量未定义或为空时，
+  `deploy.sh` / `gen-skills.sh` 在预检阶段报错中止（只检查所选资产实际引用的变量）。
+- 变量值按原样渲染（只展开 `~`、`$HOME`、`${HOME}`）；路径值请写绝对路径或 `~/...`。
+- 凭证同样通过 `__VAR__` 渲染进部署目标，或由 MCP 的 `env`/`headers` 用 `${ENV}` 引用 Groot
+  进程环境；两种方式都不要把真实密钥写进仓库资产。
 
-# api-proxy 的 API 定义目录；仓库 apis/ 部署到这里；省略时 `./ga deploy ... apis` 用 $GROOT_HOME/api
-API_DIR: ~/.groot/api
+### 示例：某些可选 MCP 实现用到的变量
 
-# cmd-exec 允许访问的目录（逗号分隔）；设置时每项必须位于工作区内
-CMD_ALLOWED_DIRS: ""
-```
+如果你使用 limbs 提供的 MCP 或 `api-proxy gen-skills`，对应模板会引用以下占位符；只有所选资产
+里实际出现这些占位符时才需要在 `gagents.yaml` 定义，技能本身不要求它们：
 
-- 不使用 limbs 的 Agent 只需要上面三个核心字段 + 自己 MCP 的变量；`mcp/` 与 `apis/` 都可以为空。
-- `init.sh` 生成的 `gagents.yaml` 总是把这三个可选字段以注释形式列在末尾，用时取消注释即可。
-- `LIMBS_BIN`、`API_DIR`、`CMD_ALLOWED_DIRS` 仅在资产里出现对应 `__VAR__` 时才会被使用/预检。
+| 占位符 | 变量 | 含义 |
+|--------|------|------|
+| `__LIMBS_BIN__` | `LIMBS_BIN` | limbs 可执行文件绝对路径 |
+| `__API_DIR__` | `API_DIR` | api-proxy 的 API 定义目录；`./ga deploy ... apis` 未定义时回退 `$GROOT_HOME/api`，但 MCP 参数引用 `__API_DIR__` 时必须显式定义 |
+| `__CMD_ALLOWED_DIRS__` | `CMD_ALLOWED_DIRS` | cmd-exec 允许访问的目录（逗号分隔），每项必须位于工作区内 |
+
+这三个路径写相对路径时按工作区根目录解析；其他自定义变量不做相对路径改写。
 
 ## 解析规则
 
 - 配置为**扁平 YAML**：只支持顶层 `KEY: VALUE`，不支持嵌套、列表、锚点；支持整行注释与
   行内 `#` 注释（值里不要出现 `#`）；值可加单引号或双引号；`~`、`${HOME}`、`$HOME` 会展开。
-- 相对路径按**工作区根目录**解析（`GROOT_HOME`、`API_DIR`、`LIMBS_BIN`、`CMD_ALLOWED_DIRS`）。
+- 除上述核心路径与 limbs 示例路径外，自定义变量请写绝对路径或 `~/...`。
 - `gagents.yaml` 是**唯一**的配置文件，已被 `.gitignore` 忽略，**只填本机**（含本机路径与
   `GROOT_API_KEY`，不要提交）；需要参考字段时看本文件或技能目录的
   `templates/gagents.example.yaml`（仅作模板示例，不会生成到工作区）。
@@ -56,7 +64,7 @@ CMD_ALLOWED_DIRS: ""
 
 | 文件 | 说明 |
 |------|------|
-| `gagents.yaml` | 唯一本机配置；已存在且无 `--force` 时保留原文件（只补齐其余生成物），覆盖需 `--force` |
+| `gagents.yaml` | 唯一本机配置（仅核心字段 + 通用占位符说明）；已存在且无 `--force` 时保留原文件，只补齐其余生成物 |
 | `ga` | 可执行入口命令，转发到技能目录 `scripts/`；内嵌技能目录默认路径 |
 | `AGENTS.md`、`CLAUDE.md` | 带 `<!-- groot-agent-dev:start/end -->` 标记的工作区规则；已有文件保留原文并追加，重复运行不重复追加 |
 | `.gitignore` | 追加 `gagents.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |
@@ -67,14 +75,13 @@ CMD_ALLOWED_DIRS: ""
 
 | 写法 | 谁替换、何时 | 用途 |
 |------|--------------|------|
-| `__LIMBS_BIN__`、`__MY_MCP_BIN__` 等 `__UPPER_SNAKE__` | `deploy.sh` / `gen-skills.sh` 按 `gagents.yaml` 同名变量渲染 | 机器路径与凭证注入（部署时） |
+| `__SOME_VAR__` 等 `__UPPER_SNAKE__` | `deploy.sh` / `gen-skills.sh` 按 `gagents.yaml` 同名变量渲染 | 机器路径与随本机变化的值（部署时） |
 | `${SOME_ENV}` | Groot 运行期展开 | 只用于 MCP 配置 `args`、`env`、`headers` 的值 |
 | `$${SOME_ENV}` | limbs 自己（每次调用时） | 只出现在 `apis/*.json` 的 `auth` 与模板里引用凭证（仅 limbs） |
 
 - 仓库资产里**不写机器路径**，一律用 `__VAR__`；变量未定义或为空时部署/生成在预检阶段中止。
-- `command` 字段（stdio MCP）对机器相关可执行文件写 `__VAR__` 占位符（例如自定义 MCP 用
-  `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`）；标准系统命令也可直接写绝对路径（如 `/bin/sh`，
-  配合 `args` 里的占位符）；不能写 `~` 或相对路径。Groot 不对 `command` 做环境变量展开。
+- `command` 字段（stdio MCP）对机器相关可执行文件写 `__VAR__` 占位符；标准系统命令可直接写
+  绝对路径（如 `/bin/sh`，配合 `args` 里的占位符）；Groot 不对 `command` 做环境变量展开。
 - 渲染只处理 `__UPPER_SNAKE__`，不会改写 `${VAR}` 与 `$${VAR}`。
 
 ## 环境变量

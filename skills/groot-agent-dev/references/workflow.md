@@ -33,9 +33,8 @@ verification-before-completion → 更新手册 → requesting-code-review。子
    写出 `gagents.yaml`（唯一本机配置，字段参考技能目录 `templates/gagents.example.yaml`）、`ga`、
    `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `gagents.yaml` 时保留原配置，只补齐
    `ga`、规则与 `.gitignore`（可用于接入已有工作区；覆盖配置需 `--force`）。
-   `gagents.yaml` 中已注释列出可选键：使用 limbs 时取消注释并填写 `LIMBS_BIN`、`API_DIR`
-   （默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（默认当前目录）；使用自定义 MCP 时直接追加
-   自己的变量（如 `MY_MCP_BIN`）。**仅当使用 limbs 提供的 MCP 时才需要 limbs 相关键。**
+   `gagents.yaml` 只含核心字段；**MCP/资产变量不预置、无固定清单**：写资产时每出现一个
+   `__VAR__` 占位符，就在 `gagents.yaml` 追加同名 `KEY: VALUE`（变量名与取值由该 MCP/资产决定）。
 4. `init.sh` 不改 `$GROOT_HOME`、不建 Agent 目录、不创建 `apis/`、不自动提交。
 
 ## 2. 创建 Agent
@@ -163,7 +162,7 @@ GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 - [ ] `mcp/*.json` 的 `isActive` 显式为 `true`；`command` 用 `__VAR__` 占位符或标准系统命令；
   远程 MCP 有 `baseUrl`；同 Agent 内 `name` 唯一。
 - [ ] 使用 limbs api-proxy 时：`apis/*.json` 的 `${param}` 已在 `parameters` 声明、`required` 与 `default` 不并存、`auth` 用 `$${ENV_VAR}`；改过后重新运行 `gen-skills`，生成的 `SKILL.md` 未被手改。
-- [ ] 不使用 limbs 时：MCP 的 `command` 使用自定义变量（如 `__MY_MCP_BIN__`）且已在 `gagents.yaml` 定义。
+- [ ] 资产里每个 `__VAR__` 占位符都在 `gagents.yaml` 有同名且非空的变量（上限/清单由该 MCP 或资产自己决定，不要求特定的变量名）。
 - [ ] `./ga check` 通过；README 7 个核心章节齐全、与资产一致、无密钥与机器路径。
 - [ ] `./ga deploy` 成功并已提醒重启 Groot；`./ga smoke` 通过（跳过的层已明确说明）。
 - [ ] 未提交 `gagents.yaml` 与任何真实密钥（新增变量只需写在本机 `gagents.yaml` 并在手册第 4 节说明变量名与获取途径）。

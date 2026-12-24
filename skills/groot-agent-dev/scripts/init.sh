@@ -14,8 +14,8 @@ usage() {
   --skill-dir PATH         技能目录（默认按本脚本位置推导），写入 ga 的默认定位路径
   --force                  已存在 gagents.yaml 时覆盖重写（不加则保留原配置，仅补齐 ga/规则/.gitignore）
 
-limbs 相关的可选变量（LIMBS_BIN / API_DIR / CMD_ALLOWED_DIRS）与自定义 MCP 变量不通过参数
-传入：生成 gagents.yaml 时以注释形式列出，使用时直接编辑 gagents.yaml 取消注释并填写。
+其他变量（MCP/资产用到的 __VAR__ 占位符）不通过参数传入、也不预置：需要时直接编辑
+gagents.yaml 追加同名 KEY: VALUE（变量名与取值由该 MCP/资产决定）。
 USAGE
 }
 
@@ -68,11 +68,8 @@ else
     printf 'GROOT_HOME: %s\n' "$groot_home_written"
     printf 'GROOT_URL: %s\n' "$base_url"
     printf 'GROOT_API_KEY: "%s"\n' "$api_key"
-    printf '# 以下为可选配置（不使用 limbs 时保持注释即可；使用时取消注释并填写）：\n'
-    printf '# LIMBS_BIN: "/absolute/path/to/limbs"\n'
-    printf '# API_DIR: ~/.groot/api\n'
-    printf '# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"\n'
-    printf '# 使用自定义 MCP 时可直接追加自己的变量（如 MY_MCP_BIN）。\n'
+    printf '# 任意资产（mcp/*.json、agent.md、skills/*/SKILL.md、apis/*.json）里出现一个 __VAR__ 占位符，\n'
+    printf '# 就按同名 KEY 在这里追加一行 KEY: VALUE；变量名与取值由该 MCP/资产决定，没有固定清单。\n'
   } > "$workspace/gagents.yaml"
 fi
 

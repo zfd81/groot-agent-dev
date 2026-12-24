@@ -20,13 +20,12 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
    - `GROOT_HOME`：本机 Groot 工作目录，默认 `~/.groot`（部署目标是 `$GROOT_HOME/agents/<agent>`）
    - `GROOT_URL`：本机 Groot 访问地址，默认 `http://localhost:8080`
    - `GROOT_API_KEY`：Groot API Key（Web 界面「设置 → API Keys」创建），可先留空
-   - 使用自定义 MCP 时：之后在 `gagents.yaml` 加自己的变量（如 `MY_MCP_BIN`）；
-     **不需要 limbs**
-   - 仅当使用 limbs 提供的 MCP（`api-proxy`/`cmd-exec`/`file-system`/`web-fetch`）时才需要：
-     `LIMBS_BIN`、`API_DIR`、`CMD_ALLOWED_DIRS`（写入 `gagents.yaml` 中已注释的可选行，
-     用时取消注释并填写）
+   - 其他变量不预置、没有固定清单：**任何资产**（`mcp/*.json`、`agent.md`、
+     `skills/*/SKILL.md`、`apis/*.json`）里出现一个 `__VAR__` 占位符，就在 `gagents.yaml`
+     追加同名 `KEY: VALUE`（变量名与取值由该 MCP/资产决定）；用到具体 MCP 实现（如可选的
+     limbs 模板）时按其占位符追加即可。**不使用外部 MCP 时不需要安装任何 MCP 工具。**
 
-   运行（只传本地 Groot 三项，可选配置直接编辑生成的 `gagents.yaml`）：
+   运行（只传本地 Groot 三项；MCP/资产变量用时再编辑生成的 `gagents.yaml` 追加）：
 
    ```bash
    bash <本技能目录>/scripts/init.sh \
@@ -90,8 +89,9 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    同步 README 对应章节。
 3. **新增 MCP**：读 `mcp-cookbook.md`，写 `<agent>/mcp/<name>.json`（`isActive` 显式 `true`、
    `command` 为 `__VAR__` 占位符（或标准系统命令如 `/bin/sh`）、`name` 同 Agent 唯一；
+   占位符对应的变量按同名键加到 `gagents.yaml`；
    通用模板 `templates/mcp-generic.json`、远程模板 `templates/mcp-remote.json`），
-   新路径变量只加到 `gagents.yaml`（与 `.example`），不改脚本；`./ga deploy <agent>` 后重启
+   新占位符对应的变量只加到 `gagents.yaml`，不改脚本；`./ga deploy <agent>` 后重启
    Groot，核对 `/web/health`、`/web/tools`。
 4. **新增 API 与生成 Skill（可选，仅使用 limbs api-proxy）**：若用户已装 limbs 并选择
    api-proxy：在 `apis/<name>.json` 写定义（`description` 说明调用时机与错误语义；`${param}`
@@ -131,8 +131,9 @@ agent 按其 skills/plugins 机制），不要绕过流程。
   stdio 的 `command` 用 `__VAR__` 占位符（如 `__MY_MCP_BIN__`）或标准系统命令（如 `/bin/sh`），
   远程类型写 `baseUrl`；使用 limbs api-proxy 时
   `apis/*.json` 的 `description` 必填且 ≤1024 字符。
-- **占位符**：仓库资产只写 `__UPPER_SNAKE__` 占位符，机器路径与凭证变量放本机 `gagents.yaml`；
-  `${VAR}` 与 `$${VAR}` 不被渲染；变量缺失或为空时部署/生成在预检阶段中止。
+- **占位符（通用规则）**：仓库资产只写 `__UPPER_SNAKE__` 占位符，每个占位符在本机 `gagents.yaml`
+  有同名 `KEY: VALUE`（变量名/数量由所用 MCP 与资产决定，没有预设清单）；`${VAR}` 与 `$${VAR}`
+  不被渲染；变量缺失或为空时部署/生成在预检阶段中止。
 - **安全**：任何密钥、令牌不写进仓库资产、使用手册、日志或示例；手册里只写变量名与
   `<your-xxx>` 占位；使用 limbs 时 `CMD_ALLOWED_DIRS` 必须位于工作区内、不把 `/` 放进
   `file-system` 白名单。

@@ -35,8 +35,10 @@
 - **3. 包含的资产**：表格列出本 Agent 的 Skills（名称 + 触发场景；gen-skills 生成的注明不要手改）、
   MCP（配置文件名、指向的可执行文件/参数）、依赖的 `apis/*.json`（注明全局、部署到 `API_DIR`）。
 - **4. 配置**：需要写进 `gagents.yaml` 的变量表（变量名 / 含义 / 怎么获取 / 是否必填），以及需要
-  注入 Groot 进程环境的变量。**只写变量名与获取途径，不写值**；示例用 `<your-groot-api-key>` 这类
-  占位符；提示「凭证只填本机 `gagents.yaml`，不要写进仓库文件、日志或对话记录」。
+  注入 Groot 进程环境的变量。**变量表按本 Agent 资产里实际出现的 `__VAR__` 占位符逐行推导**
+  （占位符名 = 变量名），没有固定清单；未引用的变量不要列。**只写变量名与获取途径，不写值**；
+  示例用 `<your-groot-api-key>` 这类占位符；提示「凭证只填本机 `gagents.yaml`，不要写进仓库文件、
+  日志或对话记录」。
 - **5. 部署步骤**：可直接复制的命令序列：准备并编辑工作区根的 `gagents.yaml`（没有则先用技能
   `init.sh` 初始化或参考技能目录 `templates/gagents.example.yaml`）→ `./ga deploy --dry-run <agent>` →
   `./ga deploy <agent> [apis]` → 重启 Groot；每一步写预期输出；

@@ -1,6 +1,6 @@
 # Groot Agent 工作区配置模板（扁平 YAML：只支持顶层 KEY: VALUE，值里不要出现 #）。
 # 值中的 ~ 与 ${HOME} 会展开；相对路径按工作区根目录解析。
-# 实际配置写入工作区根 gagents.yaml（已 git 忽略）；本文件可提交，仅作模板，值请留空或写占位。
+# 实际配置写入工作区根 gagents.yaml（已 git 忽略）；本文件仅作模板，不生成到工作区。
 
 # 本机 Groot 工作目录（部署目标：$GROOT_HOME/agents/<agent>）
 GROOT_HOME: ~/.groot
@@ -11,13 +11,7 @@ GROOT_URL: http://localhost:8080
 # Groot API Key（Web 界面「设置 → API Keys」创建）；只填本机 gagents.yaml，不要提交
 GROOT_API_KEY: ""
 
-# 自定义 MCP 变量示例：任意顶层 KEY 都可以被资产里的 __KEY__ 占位符渲染。
-# 例如 MCP 配置写 "command": "__MY_MCP_BIN__"，这里填可执行文件绝对路径：
-# MY_MCP_BIN: "/absolute/path/to/your-mcp"
-
-# 以下变量是可选的：仅在使用 limbs（https://gitee.com/moss81/limbs.git）提供的
-# MCP（api-proxy / cmd-exec / file-system / web-fetch）时填写；不使用 limbs 时留空即可。
-# 需要时取消注释并填写：
-# LIMBS_BIN: "/absolute/path/to/limbs"     # limbs 可执行文件绝对路径
-# API_DIR: ~/.groot/api                     # api-proxy 的 API 定义目录（省略时 deploy apis 用 $GROOT_HOME/api）
-# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"  # cmd-exec 目录白名单，必须位于工作区内
+# 任意自定义变量：
+# 资产（mcp/*.json、agent.md、skills/*/SKILL.md、apis/*.json）里每出现一个 __VAR__ 占位符，
+# 就按占位符名字在这里追加一行同名 KEY: VALUE。变量名、取值和个数都由具体 MCP/资产决定，
+# 没有固定清单；未定义或为空时部署会在预检阶段指出。

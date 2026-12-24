@@ -39,13 +39,9 @@ def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> 
     assert f"GROOT_HOME: {fake_groot['groot_home']}" in config
     assert "GROOT_URL: http://localhost:9999" in config
     assert 'GROOT_API_KEY: "test-key"' in config
-    active = "\n".join(
-        line for line in config.splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    )
     for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS"):
-        assert f"# {key}:" in config, key
-        assert key not in active, key
+        assert key not in config, key
+    assert "__VAR__" in config
     assert not (ws / "gagents.yaml.example").exists()
     ga = ws / "ga"
     assert ga.is_file()
@@ -120,7 +116,7 @@ def test_init_preserves_gitignore_without_trailing_newline(ws: Path, fake_groot:
         assert entry in lines, entry
 
 
-def test_init_without_limbs_flags_lists_optional_keys_as_comments(ws: Path, fake_groot: dict[str, Path]) -> None:
+def test_init_config_has_no_preset_mcp_variables(ws: Path, fake_groot: dict[str, Path]) -> None:
     result = run_script(
         "init.sh",
         "--groot-home", str(fake_groot["groot_home"]),
@@ -136,9 +132,9 @@ def test_init_without_limbs_flags_lists_optional_keys_as_comments(ws: Path, fake
     )
     assert "GROOT_HOME:" in active
     assert "GROOT_URL: http://localhost:8080" in active
-    for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS"):
-        assert f"# {key}:" in config, key
-        assert key not in active, key
+    for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS", "MY_MCP_BIN"):
+        assert key not in config, key
+    assert "__VAR__" in config
 
 
 def test_init_rejects_removed_limbs_flags(ws: Path) -> None:
