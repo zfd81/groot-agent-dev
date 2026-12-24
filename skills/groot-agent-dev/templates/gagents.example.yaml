@@ -11,11 +11,15 @@ GROOT_URL: http://localhost:8080
 # Groot API Key（Web 界面「设置 → API Keys」创建）；只填本机 gagents.yaml，不要提交
 GROOT_API_KEY: ""
 
-# limbs 可执行文件绝对路径（api-proxy / cmd-exec / file-system / web-fetch 的入口）
-LIMBS_BIN: ""
+# 自定义 MCP 变量示例：任意顶层 KEY 都可以被资产里的 __KEY__ 占位符渲染。
+# 例如 MCP 配置写 "command": "__MY_MCP_BIN__"，这里填可执行文件绝对路径：
+# MY_MCP_BIN: "/absolute/path/to/your-mcp"
 
+# 以下变量是可选的：仅在使用 limbs（https://gitee.com/moss81/limbs.git）提供的
+# MCP（api-proxy / cmd-exec / file-system / web-fetch）时填写；不使用 limbs 时留空即可。
+# limbs 可执行文件绝对路径
+LIMBS_BIN: ""
 # api-proxy 的 API 定义目录（默认 $GROOT_HOME/api）；仓库 apis/ 部署到这里
 API_DIR: ~/.groot/api
-
 # cmd-exec 允许访问的目录（逗号分隔）；设置时必须位于工作区内
 CMD_ALLOWED_DIRS: ""

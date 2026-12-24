@@ -7,7 +7,7 @@ usage() {
   cat <<'USAGE'
 用法: env.sh
 
-输出可 eval 的 export 语句：GROOT_HOME、GROOT_URL、API_DIR，以及非空时的 LIMBS_BIN；
+输出可 eval 的 export 语句：GROOT_HOME、GROOT_URL、API_DIR，以及非空时的 LIMBS_BIN（limbs 可选）；
 stdout 不是终端时同时输出 GROOT_API_KEY（在终端直接运行时只打印注释，不显示 Key）。
 示例:
   eval "$(./ga env)"

@@ -1,0 +1,9 @@
+{
+  "name": "my-mcp",
+  "type": "stdio",
+  "description": "自定义 MCP 服务器",
+  "isActive": true,
+  "error_policy": "report",
+  "command": "__MCP_COMMAND__",
+  "args": []
+}

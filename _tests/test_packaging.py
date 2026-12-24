@@ -73,6 +73,7 @@ def test_templates_present() -> None:
         "agent.md",
         "agent-readme.md",
         "skill.md",
+        "mcp-generic.json",
         "mcp-api-proxy.json",
         "mcp-cmd-exec.json",
         "mcp-file-system.json",
@@ -86,6 +87,10 @@ def test_templates_present() -> None:
 
     api_proxy = json.loads((TEMPLATES_DIR / "mcp-api-proxy.json").read_text(encoding="utf-8"))
     assert api_proxy["env"].get("GROOT_API_KEY") == "__GROOT_API_KEY__"
+    generic = json.loads((TEMPLATES_DIR / "mcp-generic.json").read_text(encoding="utf-8"))
+    assert generic["isActive"] is True
+    assert generic["command"] == "__MCP_COMMAND__"
+    assert "limbs" not in json.dumps(generic, ensure_ascii=False).lower()
 
 
 def test_readme_install_and_layout() -> None:

@@ -51,9 +51,9 @@ usage() {
 
 命令:
   new <agent>                     创建 Agent 骨架（agent.md / README.md / mcp / skills）
-  deploy [--dry-run] [元素...]    部署 Agent 与 apis 到本地 Groot：元素为 Agent 名或 apis；
+  deploy [--dry-run] [元素...]    部署 Agent 到本地 Groot：元素为 Agent 名，或 apis（仅 limbs api-proxy）；
                                   省略=部署全部 Agent，部署 apis 需显式写 apis
-  gen-skills <agent> [api...]     由 apis/*.json 生成 api-proxy 的 Skill 到该 Agent
+  gen-skills <agent> [api...]     可选（需 limbs）：由 apis/*.json 生成 api-proxy Skill 到该 Agent
   check [agent...]                静态校验资产与使用手册（无凭证可跑）
   smoke [agent]                   三层冒烟：健康检查 / API / Web（缺凭证的层跳过）
   remove <agent> [--yes]          删除 Agent（默认只打印将删除的路径，--yes 执行）

@@ -18,7 +18,8 @@
 | 依赖 | 要求 | 获取方式 |
 |------|------|----------|
 | Groot | 本地实例可启动、`/web/health` 可访问 | <https://gitee.com/moss81/groot.git> |
-| limbs | 可执行文件绝对路径（使用 MCP 时必需） | <https://gitee.com/moss81/limbs.git>，`make build` 产出 `dist/limbs` |
+| 自定义 MCP | 若使用自己的 MCP：可执行文件/服务地址及需要的配置 | TODO（或在下方配置表列变量名） |
+| limbs（可选） | 仅使用 limbs 提供的 MCP（api-proxy / cmd-exec / file-system / web-fetch）时需要 | <https://gitee.com/moss81/limbs.git>，`make build` 产出 `dist/limbs` |
 | 外部账号 / 密钥 | 需要哪些 Key、去哪申请 | TODO |
 | 模型 | 支持工具调用的对话模型（`agent.md` 未指定 `model` 时用平台默认） | Groot Web 界面配置 |
 | Python 插件 | 是否需要 `/plugins/<name>`（如 web-search） | 插件自己的 README |
@@ -29,7 +30,7 @@
 |------|------|------|
 | Skill | TODO | 手写编排 / 由 gen-skills 生成（注明不要手改） |
 | MCP | TODO | `mcp/<name>.json`，说明指向的可执行文件与参数 |
-| 全局 API | TODO | `apis/<name>.json`，部署到 `API_DIR`，不放在本 Agent 目录里 |
+| 全局 API（可选，仅 limbs api-proxy） | TODO | `apis/<name>.json`，部署到 `API_DIR`，不放在本 Agent 目录里 |
 
 ## 4. 配置
 
@@ -40,10 +41,10 @@
 | `GROOT_HOME` | 本机 Groot 工作目录 | 你的 Groot 实例 home，如 `~/.groot` | 是 |
 | `GROOT_URL` | 本机 Groot 访问地址 | 如 `http://localhost:8080` | 是 |
 | `GROOT_API_KEY` | 调 `/chat/completions`、`/models` 的 Key | Groot Web 界面「设置 → API Keys」创建 | 是 |
-| `LIMBS_BIN` | limbs 可执行文件绝对路径 | 从 limbs 仓库构建后取绝对路径 | 使用 MCP 时是 |
-| `API_DIR` | api-proxy 的 API 定义目录 | 默认 `$GROOT_HOME/api` | 是（使用 api-proxy 时） |
-| `CMD_ALLOWED_DIRS` | cmd-exec 允许访问的目录 | 本工作区目录，必须在工作区内 | 使用 cmd-exec 时是 |
-| TODO | TODO | TODO | TODO |
+| `TODO_MCP_VAR` | 自定义 MCP 的变量（如 `MY_MCP_BIN`：可执行文件绝对路径） | 按你的 MCP 填写 | 使用该 MCP 时是 |
+| `LIMBS_BIN` | limbs 可执行文件绝对路径（可选） | 仅使用 limbs MCP 时：从 limbs 仓库构建后取绝对路径 | 否（使用 limbs 时是） |
+| `API_DIR` | api-proxy 的 API 定义目录（可选） | 默认 `$GROOT_HOME/api` | 否（使用 api-proxy 时是） |
+| `CMD_ALLOWED_DIRS` | cmd-exec 允许访问的目录（可选） | 本工作区目录，必须在工作区内 | 否（使用 cmd-exec 时是） |
 
 > **凭证只填本机 `gagents.yaml`，不要写进仓库任何文件、日志或对话记录。** 本文档只出现变量名与 `<your-xxx-key>` 占位符。
 
@@ -124,6 +125,6 @@ curl -s "$GROOT_URL/chat/completions" \
 | 现象 | 原因 | 处理 |
 |------|------|------|
 | 部署报 `未定义的配置变量: XXX` 或 `配置变量为空: XXX` | `gagents.yaml` 没填该变量 | 按第 4 节补齐后重新部署 |
-| `/web/health` 的 MCP `tools_count: 0` 且带 `error` | `LIMBS_BIN` 路径不对、不可执行，或 `API_DIR` 下其他 API 的凭证缺失 | 修正路径/补齐凭证后重启 Groot |
+| `/web/health` 的 MCP `tools_count: 0` 且带 `error` | MCP 的 `command` 渲染路径不对或不可执行；使用 limbs api-proxy 时还可能是 `API_DIR` 下其他 API 的凭证缺失 | 修正路径/补齐凭证后重启 Groot |
 | 调用返回 401 | `GROOT_API_KEY` 无效或过期 | 在 Web 界面重新创建 Key，更新 `gagents.yaml` |
 | 回答没有按 Skill 步骤 | Skill 未加载或被调用方 system 消息覆盖 | 用 `/web/skills` 核对清单，重启 Groot 后重试 |

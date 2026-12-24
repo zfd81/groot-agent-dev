@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把工作区的 Agent 与 api-proxy 定义部署到本机 Groot 工作目录，并渲染 __VAR__ 占位符。
+# 把工作区的 Agent（以及指定 apis 时的 api-proxy 定义）部署到本机 Groot 工作目录并渲染 __VAR__。
 #
 # 用法：deploy.sh [--dry-run|-n] [agent|apis...]
 #   - 省略元素：部署工作区内全部 Agent（不含 apis）
@@ -48,7 +48,7 @@ if [ -z "$GROOT_HOME" ] || [ ! -d "$GROOT_HOME" ]; then
   exit 1
 fi
 if [ -n "$LIMBS_BIN" ] && [ ! -x "$LIMBS_BIN" ]; then
-  echo "警告: LIMBS_BIN 不存在或不可执行: ${LIMBS_BIN}（用到 MCP 的 Agent 会启动失败）" >&2
+  echo "警告: LIMBS_BIN 不存在或不可执行: ${LIMBS_BIN}（使用 limbs MCP 的 Agent 会启动失败）" >&2
 fi
 
 # 规范化目录路径（相对路径按工作区解析，拒绝 .. 分量，解析已存在部分的符号链接）
@@ -259,7 +259,7 @@ fi
 echo
 echo "生效方式："
 echo "  - agent.md / mcp/*.json 改动需要重启 Groot"
-echo "  - apis/*.json 改动需要重启 Groot（api-proxy 启动时读取）"
+echo "  - apis/*.json 改动需要重启 Groot（仅使用 limbs api-proxy 时）"
 echo "  - skills/ 改动下一次请求即生效"
 echo "  - Agent 目录下的 README.md 是仓库侧文档，不随部署发布；目标目录若已有旧 README.md，请人工删除"
 echo "  - 部署后核对: curl -s ${GROOT_URL}/web/health | jq '.checks.mcp_servers'"

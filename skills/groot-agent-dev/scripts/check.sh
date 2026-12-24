@@ -7,7 +7,7 @@ usage() {
 用法: check.sh [agent...]
 
 静态校验：
-  - 不给 Agent：校验全部一级目录含 agent.md 的 Agent + apis/*.json
+  - 不给 Agent：校验全部一级目录含 agent.md 的 Agent + apis/*.json（若有）
   - 给 Agent：只校验列出的 Agent
 校验项：Agent 命名、agent.md frontmatter（description/agents）、skills（name/description）、
 MCP（JSON、name 唯一、isActive 显式 true、type、stdio command 用 __VAR__ 占位符）、
@@ -227,7 +227,7 @@ check_agent() {
       if [ "$mtype" = "stdio" ]; then
         mcmd="$(jq -r '.command // empty' "$mfile")"
         if ! printf '%s' "$mcmd" | grep -Eq '^__[A-Z][A-Z0-9_]*__$'; then
-          fail "$mlabel: command 必须为 __VAR__ 占位符（如 __LIMBS_BIN__），不能写机器路径"
+          fail "$mlabel: command 必须为 __VAR__ 占位符（如 __MY_MCP_BIN__ 或 __LIMBS_BIN__），不能写机器路径"
         fi
       fi
       check_placeholders "$mfile" "$mlabel"

@@ -328,3 +328,23 @@ def test_check_non_object_json_fails(ws: Path, fake_groot, target):
     assert result.returncode == 1
     assert "顶层必须是 JSON 对象" in result.stdout
     assert "结果: 失败" in result.stdout
+
+
+def test_check_accepts_custom_mcp_var_without_limbs(ws: Path, fake_groot):
+    agent = _setup_valid(ws, fake_groot)
+    (ws / "gagents.yaml").write_text(
+        f"GROOT_HOME: {fake_groot['groot_home']}\n"
+        "GROOT_URL: http://localhost:8080\n"
+        'GROOT_API_KEY: "test-key"\n'
+        "MY_MCP_BIN: /opt/my-mcp\n",
+        encoding="utf-8",
+    )
+    data = _valid_mcp()
+    data["name"] = "my-mcp"
+    data["command"] = "__MY_MCP_BIN__"
+    data["args"] = ["serve"]
+    (agent / "mcp" / "api-proxy.json").unlink()
+    (agent / "mcp" / "my-mcp.json").write_text(json.dumps(data), encoding="utf-8")
+    result = _check(ws)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "结果: 通过" in result.stdout

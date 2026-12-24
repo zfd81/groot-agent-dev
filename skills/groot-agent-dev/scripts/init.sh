@@ -12,9 +12,9 @@ usage() {
   --groot-home PATH        本机 Groot 工作目录，默认 ~/.groot
   --url URL                本机 Groot 访问地址，默认 http://localhost:8080
   --api-key KEY            Groot API Key，默认空
-  --limbs-bin PATH         limbs 可执行文件绝对路径，默认空（只写配置，不校验存在）
-  --api-dir PATH           api-proxy 配置目录，默认 <GROOT_HOME>/api
-  --cmd-allowed-dirs DIRS  cmd-exec 目录白名单（逗号分隔），默认当前目录
+  --limbs-bin PATH         可选：limbs 可执行文件绝对路径，默认空（只写配置，不校验存在）
+  --api-dir PATH           可选：api-proxy 配置目录，默认 <GROOT_HOME>/api
+  --cmd-allowed-dirs DIRS  可选：cmd-exec 目录白名单（逗号分隔），默认当前目录
   --skill-dir PATH         技能目录（默认按本脚本位置推导），写入 ga 的默认定位路径
   --force                  已存在 gagents.yaml 时覆盖重写
 USAGE
@@ -83,6 +83,7 @@ fi
   printf 'GROOT_HOME: %s\n' "$groot_home_written"
   printf 'GROOT_URL: %s\n' "$base_url"
   printf 'GROOT_API_KEY: "%s"\n' "$api_key"
+  printf '# 以下变量是可选的：仅在使用 limbs 提供的 MCP / api-proxy 时需要；自定义 MCP 变量可直接在本文件追加 KEY。\n'
   if [ -n "$limbs_bin_arg" ]; then
     printf 'LIMBS_BIN: %s\n' "$limbs_bin_arg"
   else

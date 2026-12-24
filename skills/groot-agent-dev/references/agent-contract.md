@@ -50,22 +50,23 @@ description: "一句话写清什么时候必须使用本 Skill"  # 常驻模型�
 
 ```json
 {
-  "name": "api-proxy",
+  "name": "my-mcp",
   "type": "stdio",
-  "description": "HTTP API 代理 MCP",
+  "description": "自定义 MCP 服务器",
   "isActive": true,
   "error_policy": "report",
-  "command": "__LIMBS_BIN__",
-  "args": ["api-proxy", "--api-dir", "__API_DIR__"],
-  "env": {"GROOT_API_KEY": "__GROOT_API_KEY__"},
-  "tools": [{"name": "call_api"}]
+  "command": "__MY_MCP_BIN__",
+  "args": ["serve"],
+  "env": {},
+  "tools": [{"name": "my_tool"}]
 }
 ```
 
 - `isActive` **必须显式写 `true`**；省略或 `false` 时不会连接、不出现在健康检查中。
 - `type` 只支持 `stdio`、`sse`、`streamable_http`。
-- `command` 写 `__LIMBS_BIN__` 占位符（部署时渲染为绝对路径）；Groot 不对 `command` 做环境变量
-  展开。`args`、`env`、`headers` 的值支持 `${VAR}` 环境变量展开。
+- `command`（stdio）写 `__VAR__` 占位符（部署时渲染为绝对路径，自定义 MCP 用如
+  `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`；变量在 `gagents.yaml` 加同名键）；Groot 不对
+  `command` 做环境变量展开。`args`、`env`、`headers` 的值支持 `${VAR}` 环境变量展开。
 - `tools` 省略或 `[]` = 放行该 MCP 报告的全部工具；写了只放行列出的名字（精确、区分大小写）。
 - 同一 Agent 内 `name` 唯一，建议文件名与 `name` 一致；不同 MCP 工具同名时后加载覆盖先加载。
 - `env` 只能引用变量名或 `__VAR__` 占位符，禁止硬编码密钥。
@@ -76,7 +77,10 @@ description: "一句话写清什么时候必须使用本 Skill"  # 常驻模型�
   `tool_arguments_invalid`。
 - **修改 `mcp/` 下任何文件都需要重启 Groot** 才生效。
 
-## 4. api-proxy 的 API 定义 `apis/<name>.json`
+## 4. 可选：limbs api-proxy 的 API 定义 `apis/<name>.json`
+
+> 仅当你使用 limbs 的 `api-proxy` MCP 时才需要本节。不使用 limbs 时不需要 `apis/` 与
+> `gen-skills`，改用自定义 MCP（第 3 节）或手写 Skill。
 
 ```json
 {

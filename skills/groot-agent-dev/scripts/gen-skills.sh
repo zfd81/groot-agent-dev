@@ -42,11 +42,11 @@ if [ ! -f "$workspace_root/$agent/agent.md" ]; then
   exit 1
 fi
 if [ -z "$LIMBS_BIN" ]; then
-  echo "错误: gagents.yaml 缺少 LIMBS_BIN（gen-skills 需要 limbs 可执行文件）" >&2
+  echo "错误: gagents.yaml 缺少 LIMBS_BIN（gen-skills 是 limbs api-proxy 的可选能力；未安装 limbs 请改用手写 Skill 或自定义 MCP）" >&2
   exit 1
 fi
 if [ ! -x "$LIMBS_BIN" ]; then
-  echo "错误: LIMBS_BIN 不存在或不可执行: $LIMBS_BIN" >&2
+  echo "错误: LIMBS_BIN 不存在或不可执行: $LIMBS_BIN（gen-skills 需要 limbs api-proxy；未安装 limbs 请改用手写 Skill 或自定义 MCP）" >&2
   exit 1
 fi
 

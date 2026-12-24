@@ -28,7 +28,7 @@
 
 - **1. 这是什么 / 什么时候用**：一句话说明做什么、输出什么；3–5 条典型问题示例；明确写出不属于
   它的范围（问这些会如实说做不到）。
-- **2. 前置依赖**：表格列出 Groot、limbs（使用 MCP 时）、外部账号/密钥（去哪申请）、模型
+- **2. 前置依赖**：表格列出 Groot、limbs（**仅使用 limbs MCP 时**；自定义 MCP 写自己的 MCP 可执行文件）、外部账号/密钥（去哪申请）、模型
   （`agent.md` 未指定 `model` 时说明用平台默认）、是否需要 Python 插件、网络可达性。
 - **3. 包含的资产**：表格列出本 Agent 的 Skills（名称 + 触发场景；gen-skills 生成的注明不要手改）、
   MCP（配置文件名、指向的可执行文件/参数）、依赖的 `apis/*.json`（注明全局、部署到 `API_DIR`）。
@@ -43,8 +43,8 @@
   与缺凭证时跳过的说明；一次真实 `/chat/completions` 请求样例与预期输出。
 - **7. 生效方式与常见故障**：表格写明 `agent.md`/`mcp/`/`apis/` 改动需重启 Groot、`skills/` 下一次
   请求即生效；常见故障表「现象 / 原因 / 处理」，至少覆盖：部署报 `未定义的配置变量:` 或
-  `配置变量为空:`、`/web/health` 的 MCP `tools_count: 0` 且带 `error`（`LIMBS_BIN` 路径或共享
-  `API_DIR` 凭证缺失）、调用返回 401、Skill 未按预期生效。
+  `配置变量为空:`、`/web/health` 的 MCP `tools_count: 0` 且带 `error`（`command` 渲染路径不可执行；
+  使用 limbs api-proxy 时再写 `LIMBS_BIN` 或共享 `API_DIR` 凭证缺失）、调用返回 401、Skill 未按预期生效。
 
 ## 写作规则
 
