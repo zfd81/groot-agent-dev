@@ -94,14 +94,13 @@ def test_missing_required_keys_errors(skill_dir: Path, tmp_path: Path) -> None:
     assert "GROOT_URL" in result.stderr
 
 
-def test_api_dir_defaults_to_groot_home_api(skill_dir: Path, tmp_path: Path) -> None:
+def test_api_dir_not_defaulted_without_config(skill_dir: Path, tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
     _write_config(ws, _basic_config())
     result = _bash(skill_dir, ws, 'printf "%s" "$API_DIR"')
     assert result.returncode == 0, result.stderr
-    home = os.environ["HOME"]
-    assert result.stdout == f"{home}/.groot/api"
+    assert result.stdout == ""
 
 
 def test_env_sh_outputs_exports_and_hides_key_on_tty(skill_dir: Path, tmp_path: Path) -> None:
@@ -112,7 +111,8 @@ def test_env_sh_outputs_exports_and_hides_key_on_tty(skill_dir: Path, tmp_path: 
         "GROOT_HOME: ~/.groot\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "secret-key"\n'
-        "LIMBS_BIN: /opt/limbs\n",
+        "LIMBS_BIN: /opt/limbs\n"
+        "API_DIR: /opt/api\n",
     )
     result = subprocess.run(
         ["bash", str(skill_dir / "scripts" / "env.sh")],

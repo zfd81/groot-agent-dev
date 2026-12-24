@@ -22,7 +22,7 @@
 | limbs（可选） | 仅使用 limbs 提供的 MCP（api-proxy / cmd-exec / file-system / web-fetch）时需要 | <https://gitee.com/moss81/limbs.git>，`make build` 产出 `dist/limbs` |
 | 外部账号 / 密钥 | 需要哪些 Key、去哪申请 | TODO |
 | 模型 | 支持工具调用的对话模型（`agent.md` 未指定 `model` 时用平台默认） | Groot Web 界面配置 |
-| Python 插件 | 是否需要 `/plugins/<name>`（如 web-search） | 插件自己的 README |
+| Python 插件 | 是否需要 `/plugins/<name>`（按实际依赖填写） | 插件自己的 README |
 
 ## 3. 包含的资产
 

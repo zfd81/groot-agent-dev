@@ -313,3 +313,25 @@ def test_deploy_accepts_relative_cmd_allowed_dirs(ws, fake_groot):
     _make_agent(ws)
     result = _deploy(ws, "demo-agent")
     assert result.returncode == 0, result.stderr
+
+
+def test_deploy_apis_defaults_api_dir_when_unset(ws, fake_groot):
+    (ws / "gagents.yaml").write_text(
+        f"GROOT_HOME: {fake_groot['groot_home']}\n"
+        "GROOT_URL: http://localhost:8080\n"
+        'GROOT_API_KEY: "test-key"\n'
+        "LIMBS_BIN: /opt/limbs\n",
+        encoding="utf-8",
+    )
+    _make_agent(ws)
+    for f in (
+        ws / "demo-agent" / "mcp" / "api-proxy.json",
+        ws / "demo-agent" / "skills" / "demo-skill" / "SKILL.md",
+    ):
+        f.write_text(f.read_text(encoding="utf-8").replace("__API_DIR__", "/opt/api"), encoding="utf-8")
+    _make_api(ws)
+    result = _deploy(ws, "demo-agent", "apis")
+    assert result.returncode == 0, result.stderr
+    default_api = fake_groot["groot_home"] / "api" / "demo_api.json"
+    assert default_api.is_file()
+    assert "http://localhost:8080/plugins/demo" in default_api.read_text(encoding="utf-8")

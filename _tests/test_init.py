@@ -99,3 +99,19 @@ def test_init_preserves_gitignore_without_trailing_newline(ws: Path, fake_groot:
     assert lines[0] == "# keep me"
     for entry in GITIGNORE_ENTRIES:
         assert entry in lines, entry
+
+
+def test_init_without_limbs_flags_omits_optional_limbs_keys(ws: Path, fake_groot: dict[str, Path]) -> None:
+    result = run_script(
+        "init.sh",
+        "--groot-home", str(fake_groot["groot_home"]),
+        "--url", "http://localhost:8080",
+        "--api-key", "",
+        cwd=ws,
+    )
+    assert result.returncode == 0, result.stderr
+    config = (ws / "gagents.yaml").read_text(encoding="utf-8")
+    assert "GROOT_HOME:" in config
+    assert "GROOT_URL: http://localhost:8080" in config
+    for key in ("LIMBS_BIN:", "API_DIR:", "CMD_ALLOWED_DIRS:"):
+        assert key not in config

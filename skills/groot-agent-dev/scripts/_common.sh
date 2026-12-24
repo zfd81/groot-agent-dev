@@ -102,9 +102,7 @@ _workspace_rel_path() {
   esac
 }
 
-if [ -z "$API_DIR" ]; then
-  API_DIR="$GROOT_HOME/api"
-else
+if [ -n "$API_DIR" ]; then
   API_DIR="$(_workspace_rel_path "$API_DIR")"
 fi
 if [ -n "$LIMBS_BIN" ]; then

@@ -133,6 +133,10 @@ else
   done
 fi
 
+if [ "$DEPLOY_APIS" -eq 1 ] && [ -z "$API_DIR" ]; then
+  API_DIR="$GROOT_HOME/api"
+fi
+
 if [ "$DEPLOY_ALL" -eq 1 ]; then
   for dir in "$workspace_root"/*/; do
     [ -d "$dir" ] || continue

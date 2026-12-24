@@ -17,9 +17,7 @@ GROOT_API_KEY: ""
 
 # 以下变量是可选的：仅在使用 limbs（https://gitee.com/moss81/limbs.git）提供的
 # MCP（api-proxy / cmd-exec / file-system / web-fetch）时填写；不使用 limbs 时留空即可。
-# limbs 可执行文件绝对路径
-LIMBS_BIN: ""
-# api-proxy 的 API 定义目录（默认 $GROOT_HOME/api）；仓库 apis/ 部署到这里
-API_DIR: ~/.groot/api
-# cmd-exec 允许访问的目录（逗号分隔）；设置时必须位于工作区内
-CMD_ALLOWED_DIRS: ""
+# 需要时取消注释并填写：
+# LIMBS_BIN: "/absolute/path/to/limbs"     # limbs 可执行文件绝对路径
+# API_DIR: ~/.groot/api                     # api-proxy 的 API 定义目录（省略时 deploy apis 用 $GROOT_HOME/api）
+# CMD_ALLOWED_DIRS: "/absolute/path/to/workspace"  # cmd-exec 目录白名单，必须位于工作区内

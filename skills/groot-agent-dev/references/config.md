@@ -30,7 +30,7 @@ GROOT_API_KEY: ""
 # limbs 可执行文件绝对路径
 LIMBS_BIN: ""
 
-# api-proxy 的 API 定义目录；仓库 apis/ 部署到这里；省略时为 $GROOT_HOME/api
+# api-proxy 的 API 定义目录；仓库 apis/ 部署到这里；省略时 `./ga deploy ... apis` 用 $GROOT_HOME/api
 API_DIR: ~/.groot/api
 
 # cmd-exec 允许访问的目录（逗号分隔）；设置时每项必须位于工作区内
@@ -86,5 +86,5 @@ CMD_ALLOWED_DIRS: ""
   `~/.claude/plugins/cache/*/groot-agent-dev/*/skills/groot-agent-dev`（按版本取最新）→
   `ga` 内嵌路径。
 - `GROOT_URL`、`GROOT_API_KEY`、`GROOT_SESSION`：冒烟脚本中环境变量优先于 `gagents.yaml`。
-- `eval "$(./ga env)"` 导出 `GROOT_HOME`、`GROOT_URL`、`API_DIR`、非空的 `LIMBS_BIN` 与
+- `eval "$(./ga env)"` 导出 `GROOT_HOME`、`GROOT_URL`，以及非空时的 `API_DIR`、`LIMBS_BIN` 与
   `GROOT_API_KEY`（stdout 是终端时不打印 Key 值）。

@@ -59,16 +59,22 @@ if [ ! -f "$templates_dir/ga" ]; then
 fi
 
 groot_home_written="${groot_home_arg:-~/.groot}"
-if [ -z "$cmd_allowed_dirs_arg" ]; then
-  cmd_allowed_dirs_arg="$workspace"
+optional_config=0
+if [ -n "$limbs_bin_arg" ] || [ -n "$api_dir_arg" ] || [ -n "$cmd_allowed_dirs_arg" ]; then
+  optional_config=1
 fi
-if [ -z "$api_dir_arg" ]; then
-  case "$groot_home_written" in
-    /*|"~"*|'$HOME'*) api_dir_written="${groot_home_written%/}/api" ;;
-    *) api_dir_written="$workspace/${groot_home_written%/}/api" ;;
-  esac
-else
-  api_dir_written="$api_dir_arg"
+if [ "$optional_config" -eq 1 ]; then
+  if [ -z "$cmd_allowed_dirs_arg" ]; then
+    cmd_allowed_dirs_arg="$workspace"
+  fi
+  if [ -z "$api_dir_arg" ]; then
+    case "$groot_home_written" in
+      /*|"~"*|'$HOME'*) api_dir_written="${groot_home_written%/}/api" ;;
+      *) api_dir_written="$workspace/${groot_home_written%/}/api" ;;
+    esac
+  else
+    api_dir_written="$api_dir_arg"
+  fi
 fi
 
 if [ -f "$workspace/gagents.yaml" ] && [ "$force" -ne 1 ]; then
@@ -83,14 +89,19 @@ fi
   printf 'GROOT_HOME: %s\n' "$groot_home_written"
   printf 'GROOT_URL: %s\n' "$base_url"
   printf 'GROOT_API_KEY: "%s"\n' "$api_key"
-  printf '# 以下变量是可选的：仅在使用 limbs 提供的 MCP / api-proxy 时需要；自定义 MCP 变量可直接在本文件追加 KEY。\n'
-  if [ -n "$limbs_bin_arg" ]; then
-    printf 'LIMBS_BIN: %s\n' "$limbs_bin_arg"
+  if [ "$optional_config" -eq 1 ]; then
+    printf '# 以下变量是可选的：仅在使用 limbs 提供的 MCP / api-proxy 时需要；自定义 MCP 变量可直接在本文件追加 KEY。\n'
+    if [ -n "$limbs_bin_arg" ]; then
+      printf 'LIMBS_BIN: %s\n' "$limbs_bin_arg"
+    else
+      printf 'LIMBS_BIN: ""\n'
+    fi
+    printf 'API_DIR: %s\n' "$api_dir_written"
+    printf 'CMD_ALLOWED_DIRS: %s\n' "$cmd_allowed_dirs_arg"
   else
-    printf 'LIMBS_BIN: ""\n'
+    printf '# 可选：使用 limbs 提供的 MCP 时可追加 LIMBS_BIN、API_DIR、CMD_ALLOWED_DIRS；\n'
+    printf '# 使用自定义 MCP 时可直接追加自己的变量（如 MY_MCP_BIN）。\n'
   fi
-  printf 'API_DIR: %s\n' "$api_dir_written"
-  printf 'CMD_ALLOWED_DIRS: %s\n' "$cmd_allowed_dirs_arg"
 } > "$workspace/gagents.yaml"
 
 # 2) 可提交的模板（已存在不覆盖）
