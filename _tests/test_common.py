@@ -141,3 +141,30 @@ def test_env_sh_outputs_exports_and_hides_key_on_tty(skill_dir: Path, tmp_path: 
         )
         assert tty.returncode == 0, tty.stderr
         assert "secret-key" not in tty.stdout
+
+
+def test_gagents_workspace_without_config_errors_clearly(skill_dir: Path, tmp_path: Path) -> None:
+    empty = tmp_path / "empty-ws"
+    empty.mkdir()
+    result = _bash(skill_dir, tmp_path, "true", {"GAGENTS_WORKSPACE": str(empty)})
+    assert result.returncode != 0
+    assert "不是工作区" in result.stderr
+    assert "No such file" not in result.stderr
+
+
+def test_relative_limbs_bin_and_api_dir_resolve_to_workspace(skill_dir: Path, tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    _write_config(
+        ws,
+        "GROOT_HOME: ~/.groot\n"
+        "GROOT_URL: http://localhost:8080\n"
+        "LIMBS_BIN: ./bin/limbs\n"
+        "API_DIR: ./api-defs\n",
+    )
+    result = _bash(
+        skill_dir, tmp_path, 'printf "%s|%s" "$LIMBS_BIN" "$API_DIR"',
+        {"GAGENTS_WORKSPACE": str(ws)},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"{ws.resolve()}/bin/limbs|{ws.resolve()}/api-defs"

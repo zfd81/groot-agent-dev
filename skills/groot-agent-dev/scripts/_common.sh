@@ -10,11 +10,15 @@ templates_dir="$skill_dir/templates"
 _find_workspace() {
   local dir
   if [ -n "${GAGENTS_WORKSPACE:-}" ]; then
-    if [ -d "$GAGENTS_WORKSPACE" ]; then
+    if [ -d "$GAGENTS_WORKSPACE" ] && [ -f "$GAGENTS_WORKSPACE/gagents.yaml" ]; then
       (cd "$GAGENTS_WORKSPACE" && pwd -P)
       return 0
     fi
-    echo "错误: GAGENTS_WORKSPACE 指向的目录不存在: $GAGENTS_WORKSPACE" >&2
+    if [ -d "$GAGENTS_WORKSPACE" ]; then
+      echo "错误: GAGENTS_WORKSPACE 不是工作区（目录里缺少 gagents.yaml）: $GAGENTS_WORKSPACE" >&2
+    else
+      echo "错误: GAGENTS_WORKSPACE 指向的目录不存在: $GAGENTS_WORKSPACE" >&2
+    fi
     return 1
   fi
   dir="$(pwd -P)"
@@ -86,13 +90,44 @@ case "$GROOT_HOME" in
   /*) ;;
   *) GROOT_HOME="$workspace_root/$GROOT_HOME" ;;
 esac
+# 相对路径按工作区根解析（~ 与 $HOME 已由 config_get 展开）
+_workspace_rel_path() {
+  local p="$1"
+  while [ "${p#./}" != "$p" ]; do
+    p="${p#./}"
+  done
+  case "$p" in
+    /*) printf '%s' "$p" ;;
+    *) printf '%s/%s' "$workspace_root" "$p" ;;
+  esac
+}
+
 if [ -z "$API_DIR" ]; then
   API_DIR="$GROOT_HOME/api"
 else
-  case "$API_DIR" in
-    /*) ;;
-    *) API_DIR="$workspace_root/$API_DIR" ;;
-  esac
+  API_DIR="$(_workspace_rel_path "$API_DIR")"
+fi
+if [ -n "$LIMBS_BIN" ]; then
+  LIMBS_BIN="$(_workspace_rel_path "$LIMBS_BIN")"
+fi
+if [ -n "$CMD_ALLOWED_DIRS" ]; then
+  resolved_list=""
+  old_ifs="$IFS"
+  IFS=','
+  for item in $CMD_ALLOWED_DIRS; do
+    item="${item#"${item%%[![:space:]]*}"}"
+    item="${item%"${item##*[![:space:]]}"}"
+    if [ -n "$item" ]; then
+      item="$(_workspace_rel_path "$item")"
+    fi
+    if [ -z "$resolved_list" ]; then
+      resolved_list="$item"
+    else
+      resolved_list="$resolved_list,$item"
+    fi
+  done
+  IFS="$old_ifs"
+  CMD_ALLOWED_DIRS="$resolved_list"
 fi
 
 export GROOT_HOME GROOT_URL GROOT_API_KEY LIMBS_BIN API_DIR CMD_ALLOWED_DIRS
@@ -124,8 +159,9 @@ preflight_files() {
 
 # render_file FILE：把 FILE 中的 __VAR__ 替换为 gagents.yaml 同名变量值（原地写回，保留 ${VAR} 与 $${VAR}）。
 render_file() {
-  local f="$1" line rest var value placeholder new tmp
+  local f="$1" line rest var value placeholder new tmp mode
   [ -f "$f" ] || return 0
+  mode="$(stat -f '%Lp' "$f" 2>/dev/null || stat -c '%a' "$f" 2>/dev/null || true)"
   tmp="$(mktemp "${f}.render.XXXXXX")" || return 1
   while IFS= read -r line || [ -n "$line" ]; do
     rest="$line"
@@ -152,5 +188,8 @@ render_file() {
     done
     printf '%s\n' "$rest" >> "$tmp"
   done < "$f"
+  if [ -n "$mode" ]; then
+    chmod "$mode" "$tmp" 2>/dev/null || true
+  fi
   mv "$tmp" "$f"
 }

@@ -127,6 +127,7 @@ def test_check_missing_section_fails(ws: Path, fake_groot):
         ("sk-abcdefghijklmnopqrstuvwx", "疑似含密钥"),
         ("0123456789abcdef0123456789abcdef", "疑似含密钥"),
         ("/Users/someone/secret", "机器绝对路径"),
+        ("/home/someone/secret", "机器绝对路径"),
     ],
 )
 def test_check_readme_secret_or_machine_path_fails(ws: Path, fake_groot, needle, marker):
@@ -314,3 +315,16 @@ def test_check_unfilled_scaffold_fails(ws: Path, fake_groot):
     (agent / "README.md").write_text(readme, encoding="utf-8")
     result = _check(ws, "demo-agent")
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("target", ["mcp", "api"])
+def test_check_non_object_json_fails(ws: Path, fake_groot, target):
+    _setup_valid(ws, fake_groot)
+    if target == "mcp":
+        (ws / "demo-agent" / "mcp" / "bad.json").write_text("[]\n", encoding="utf-8")
+    else:
+        (ws / "apis" / "bad.json").write_text('"x"\n', encoding="utf-8")
+    result = _check(ws)
+    assert result.returncode == 1
+    assert "顶层必须是 JSON 对象" in result.stdout
+    assert "结果: 失败" in result.stdout

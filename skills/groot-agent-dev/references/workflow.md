@@ -102,7 +102,8 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 - 覆盖：Agent 命名、`agent.md` frontmatter（description 非空、agents 不含自身/`groot`）、
   Skill 目录名/`name`/`description`、MCP JSON 合法/name 唯一/`isActive` 显式 `true`/`type`/
   stdio `command` 为 `__VAR__` 占位符、API 字段与参数模板一致性、`required`/`default` 互斥、
-  `auth` 不接受 `${param}`、README 7 节骨架、密钥特征与机器绝对路径扫描、占位符在配置中已定义。
+  `auth` 不接受 `${param}`、README 7 节骨架、`description`/README 不得残留 `TODO` 或 `@AGENT_NAME@` 占位、
+  密钥特征与机器绝对路径扫描、顶层必须是 JSON 对象、占位符在配置中已定义。
 - 每个问题输出 `[FAIL] ...`；无问题输出 `结果: 通过`，否则 `结果: 失败` 并退出 1。
 
 ## 7. 冒烟（`smoke.sh`）

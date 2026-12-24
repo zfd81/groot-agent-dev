@@ -134,3 +134,19 @@ def test_gen_skills_requires_agent(ws, fake_groot, fake_limbs):
     _setup_ws(ws, fake_groot, str(fake_limbs["bin"]))
     result = _gen(ws, fake_limbs)
     assert result.returncode != 0
+
+
+def test_gen_skills_filter_skips_unrelated_missing_var_and_bad_json(ws, fake_groot, fake_limbs):
+    _setup_ws(ws, fake_groot, str(fake_limbs["bin"]))
+    _make_agent(ws)
+    _make_apis(ws)
+    (ws / "apis" / "b.json").write_text(
+        '{"name": "api_b", "description": "demo", "url": "__SOME_OTHER_VAR__/b"}\n',
+        encoding="utf-8",
+    )
+    (ws / "apis" / "c.json").write_text("{ not json\n", encoding="utf-8")
+    result = _gen(ws, fake_limbs, "demo-agent", "api_a")
+    assert result.returncode == 0, result.stderr
+    assert (ws / "demo-agent" / "skills" / "api-a" / "SKILL.md").is_file()
+    assert (fake_limbs["capture"] / "a.json").is_file()
+    assert not (fake_limbs["capture"] / "b.json").exists()

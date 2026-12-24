@@ -62,34 +62,26 @@ tmp="$(mktemp -d)"
 cleanup() { rm -rf "$tmp"; }
 trap cleanup EXIT
 
-for f in "${files[@]}"; do
-  base="$(basename "$f")"
-  cp "$f" "$tmp/$base"
-  if ! render_file "$tmp/$base"; then
-    exit 1
-  fi
-done
-
+# 先按 .name 过滤（不渲染），只把选中/全部 API 渲染到临时目录
+selected_srcs=()
 if [ "${#FILTER[@]}" -gt 0 ]; then
-  for f in "$tmp"/*.json; do
-    [ -f "$f" ] || continue
-    api_name="$(jq -r '.name // empty' "$f")"
+  for f in "${files[@]}"; do
+    api_name="$(jq -r 'select(type == "object") | .name // empty' "$f" 2>/dev/null || true)"
     matched=0
     for want in "${FILTER[@]}"; do
       if [ "$api_name" = "$want" ]; then
         matched=1
       fi
     done
-    if [ "$matched" -eq 0 ]; then
-      rm -f "$f"
+    if [ "$matched" -eq 1 ]; then
+      selected_srcs+=("$f")
     fi
   done
   missing=()
   for want in "${FILTER[@]}"; do
     found=0
-    for f in "$tmp"/*.json; do
-      [ -f "$f" ] || continue
-      api_name="$(jq -r '.name // empty' "$f")"
+    for f in ${selected_srcs[@]+"${selected_srcs[@]}"}; do
+      api_name="$(jq -r 'select(type == "object") | .name // empty' "$f" 2>/dev/null || true)"
       if [ "$api_name" = "$want" ]; then
         found=1
         break
@@ -103,7 +95,17 @@ if [ "${#FILTER[@]}" -gt 0 ]; then
     echo "错误: 未知的 API 名: ${missing[*]}" >&2
     exit 1
   fi
+else
+  selected_srcs=("${files[@]}")
 fi
+
+for f in "${selected_srcs[@]}"; do
+  base="$(basename "$f")"
+  cp "$f" "$tmp/$base"
+  if ! render_file "$tmp/$base"; then
+    exit 1
+  fi
+done
 
 shopt -s nullglob
 left=("$tmp"/*.json)

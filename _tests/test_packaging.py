@@ -82,6 +82,10 @@ def test_templates_present() -> None:
         assert (TEMPLATES_DIR / name).is_file(), name
     assert "GROOT_HOME" in (TEMPLATES_DIR / "gagents.example.yaml").read_text(encoding="utf-8")
     assert "GROOT_URL" in (TEMPLATES_DIR / "gagents.example.yaml").read_text(encoding="utf-8")
+    import json
+
+    api_proxy = json.loads((TEMPLATES_DIR / "mcp-api-proxy.json").read_text(encoding="utf-8"))
+    assert api_proxy["env"].get("GROOT_API_KEY") == "__GROOT_API_KEY__"
 
 
 def test_readme_install_and_layout() -> None:

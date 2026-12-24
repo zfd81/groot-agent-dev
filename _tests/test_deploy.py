@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from conftest import run_script
@@ -267,3 +268,48 @@ def test_deploy_apis_does_not_touch_other_api_dir_files(ws, fake_groot):
     assert (other_dir / "demo_api.json").is_file()
     assert "http://localhost:8080/plugins/demo" in (other_dir / "demo_api.json").read_text(encoding="utf-8")
     assert other.read_text(encoding="utf-8") == other_text
+
+
+def test_deploy_preserves_file_mode(ws, fake_groot):
+    import stat
+
+    _setup_ws(ws, fake_groot)
+    _make_agent(ws)
+    os.chmod(ws / "demo-agent" / "agent.md", 0o640)
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode == 0, result.stderr
+    mode = stat.S_IMODE((fake_groot["agents"] / "demo-agent" / "agent.md").stat().st_mode)
+    assert mode == 0o640
+
+
+def test_deploy_warns_stale_target_files(ws, fake_groot):
+    _setup_ws(ws, fake_groot)
+    _make_agent(ws)
+    dst = fake_groot["agents"] / "demo-agent"
+    (dst / "mcp").mkdir(parents=True)
+    (dst / "mcp" / "stale.json").write_text('{"name":"stale"}\n', encoding="utf-8")
+    (dst / "skills" / "old-skill").mkdir(parents=True)
+    (dst / "README.md").write_text("old\n", encoding="utf-8")
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode == 0, result.stderr
+    assert "旧文件" in result.stdout
+    assert "stale.json" in result.stdout
+    assert "old-skill" in result.stdout
+    assert "README.md" in result.stdout
+
+
+def test_deploy_accepts_relative_cmd_allowed_dirs(ws, fake_groot):
+    _setup_ws(ws, fake_groot)
+    (ws / "docs").mkdir()
+    (ws / "gagents.yaml").write_text(
+        f"GROOT_HOME: {fake_groot['groot_home']}\n"
+        "GROOT_URL: http://localhost:8080\n"
+        'GROOT_API_KEY: "test-key"\n'
+        "LIMBS_BIN: /opt/limbs\n"
+        f"API_DIR: {fake_groot['api_dir']}\n"
+        "CMD_ALLOWED_DIRS: docs\n",
+        encoding="utf-8",
+    )
+    _make_agent(ws)
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode == 0, result.stderr

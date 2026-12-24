@@ -6,5 +6,5 @@
   "error_policy": "report",
   "command": "__LIMBS_BIN__",
   "args": ["api-proxy", "--api-dir", "__API_DIR__"],
-  "env": {}
+  "env": {"GROOT_API_KEY": "__GROOT_API_KEY__"}
 }

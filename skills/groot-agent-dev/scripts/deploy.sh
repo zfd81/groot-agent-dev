@@ -210,6 +210,27 @@ if [ "${#AGENTS[@]}" -gt 0 ]; then
         [ -f "$f" ] || continue
         render_file "$dst/${f#"$src"/}" || exit 1
       done
+      extra=""
+      if [ -f "$dst/README.md" ]; then
+        extra="${extra} README.md"
+      fi
+      for f in "$dst"/mcp/*.json; do
+        [ -f "$f" ] || continue
+        base="$(basename "$f")"
+        if [ ! -f "$src/mcp/$base" ]; then
+          extra="${extra} mcp/$base"
+        fi
+      done
+      for d in "$dst"/skills/*/; do
+        [ -d "$d" ] || continue
+        sname="$(basename "$d")"
+        if [ ! -d "$src/skills/$sname" ]; then
+          extra="${extra} skills/$sname"
+        fi
+      done
+      if [ -n "$extra" ]; then
+        echo "提示: 目标目录 $dst 存在源目录没有的旧文件（未删除，避免误删运行期内容）:${extra}"
+      fi
     fi
     deployed+=("$name")
   done

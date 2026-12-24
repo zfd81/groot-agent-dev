@@ -65,8 +65,8 @@ fm_get() {
 scan_assets() {
   local f="$1" label="$2"
   [ -f "$f" ] || return 0
-  if grep -Eq '/Users/|/Volumes/' "$f"; then
-    fail "$label: 含机器绝对路径（/Users/ 或 /Volumes/）"
+  if grep -Eq '/Users/|/Volumes/|/home/|/root/' "$f"; then
+    fail "$label: 含机器绝对路径（/Users/、/Volumes/、/home/ 或 /root/）"
   fi
 }
 
@@ -203,6 +203,10 @@ check_agent() {
         fail "$mlabel: JSON 语法错误"
         continue
       fi
+      if ! jq -e 'type == "object"' "$mfile" >/dev/null 2>&1; then
+        fail "$mlabel: 顶层必须是 JSON 对象"
+        continue
+      fi
       mname="$(jq -r '.name // empty' "$mfile")"
       if [ -z "$mname" ]; then
         fail "$mlabel: 缺少 name"
@@ -269,6 +273,10 @@ check_api_file() {
   local f="$1" label="apis/$(basename "$1")"
   if ! jq empty "$f" >/dev/null 2>&1; then
     fail "$label: JSON 语法错误"
+    return 0
+  fi
+  if ! jq -e 'type == "object"' "$f" >/dev/null 2>&1; then
+    fail "$label: 顶层必须是 JSON 对象"
     return 0
   fi
   local name desc url method len auth_vals declared params_in p
