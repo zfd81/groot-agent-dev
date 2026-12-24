@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 初始化 Groot Agent 工作区：写 gagents.yaml、gagents.yaml.example、ga、工作区规则与 .gitignore。
+# 初始化 Groot Agent 工作区：写 gagents.yaml、ga、工作区规则与 .gitignore。
 set -euo pipefail
 
 usage() {
@@ -85,7 +85,7 @@ fi
 # 1) 本机配置
 {
   printf '# Groot Agent 工作区配置（由 groot-agent-dev init.sh 生成；扁平 YAML，值里不要有 #）\n'
-  printf '# 本文件已被 git 忽略；模板见 gagents.yaml.example。\n'
+  printf '# 本文件已被 git 忽略（含本机路径与 Key，不要提交）；字段说明见技能目录 references/config.md。\n'
   printf 'GROOT_HOME: %s\n' "$groot_home_written"
   printf 'GROOT_URL: %s\n' "$base_url"
   printf 'GROOT_API_KEY: "%s"\n' "$api_key"
@@ -104,12 +104,7 @@ fi
   fi
 } > "$workspace/gagents.yaml"
 
-# 2) 可提交的模板（已存在不覆盖）
-if [ ! -e "$workspace/gagents.yaml.example" ]; then
-  cp "$templates_dir/gagents.example.yaml" "$workspace/gagents.yaml.example"
-fi
-
-# 3) 入口命令 ga
+# 2) 入口命令 ga
 python3 - "$templates_dir/ga" "$workspace/ga" "$skill_dir" <<'PY'
 import sys
 from pathlib import Path
@@ -158,8 +153,7 @@ fi
 
 cat <<EOF
 已初始化 Groot Agent 工作区: $workspace
-  配置:      $workspace/gagents.yaml（已 git 忽略）
-  配置模板:  $workspace/gagents.yaml.example（可提交）
+  配置:      $workspace/gagents.yaml（已 git 忽略，不要提交）
   入口命令:  $workspace/ga
   工作区规则: $workspace/AGENTS.md、$workspace/CLAUDE.md
 

@@ -7,7 +7,7 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 
 1. 确定给哪个 Agent 用（`<agent>/mcp/<mcp-name>.json`）。
 2. 写 JSON，机器路径只写 `__VAR__` 占位符（如 `__MY_MCP_BIN__`、`__LIMBS_BIN__`）。
-3. 在 `gagents.yaml` 加同名变量（新变量不需要改脚本）；需要提交模板时同步 `gagents.yaml.example`。
+3. 在 `gagents.yaml` 加同名变量（新变量不需要改脚本）。
 4. `./ga deploy <agent>`；涉及 `apis/` 时加 `apis`（仅 limbs api-proxy 场景）。
 5. 重启 Groot（MCP 配置不热加载）。
 6. 用 `./ga smoke <agent>` 与 `/web/tools` 核对工具清单。
@@ -72,7 +72,7 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 新增路径变量示例：
 
 ```yaml
-# gagents.yaml（与 gagents.yaml.example 模板，若准备提交）
+# gagents.yaml
 MY_MCP_BIN: "/absolute/path/to/your-mcp"
 ```
 

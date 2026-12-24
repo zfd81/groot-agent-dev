@@ -35,8 +35,9 @@
 - **4. 配置**：需要写进 `gagents.yaml` 的变量表（变量名 / 含义 / 怎么获取 / 是否必填），以及需要
   注入 Groot 进程环境的变量。**只写变量名与获取途径，不写值**；示例用 `<your-groot-api-key>` 这类
   占位符；提示「凭证只填本机 `gagents.yaml`，不要写进仓库文件、日志或对话记录」。
-- **5. 部署步骤**：可直接复制的命令序列：`cp gagents.yaml.example gagents.yaml` → 填变量 →
-  `./ga deploy --dry-run <agent>` → `./ga deploy <agent> [apis]` → 重启 Groot；每一步写预期输出；
+- **5. 部署步骤**：可直接复制的命令序列：准备并编辑工作区根的 `gagents.yaml`（没有则先用技能
+  `init.sh` 初始化或参考技能目录 `templates/gagents.example.yaml`）→ `./ga deploy --dry-run <agent>` →
+  `./ga deploy <agent> [apis]` → 重启 Groot；每一步写预期输出；
   修改过 `apis/*.json` 时补 `./ga gen-skills <agent> <api...>`；说明手册本身不随部署发布。
 - **6. 验证**：按顺序给出：`./ga check <agent>`；健康检查命令
   `curl -s "$GROOT_URL/web/health" | jq '.checks.mcp_servers'` 与成功长什么样；`./ga smoke <agent>`

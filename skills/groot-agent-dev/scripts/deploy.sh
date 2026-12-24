@@ -4,7 +4,7 @@
 # 用法：deploy.sh [--dry-run|-n] [agent|apis...]
 #   - 省略元素：部署工作区内全部 Agent（不含 apis）
 #   - 写 apis：额外把 apis/ 同步到 API_DIR 并渲染
-# 机器相关配置来自工作区根 gagents.yaml（模板 gagents.yaml.example）。
+# 机器相关配置来自工作区根 gagents.yaml（字段参考技能目录 templates/gagents.example.yaml）。
 set -euo pipefail
 
 usage() {

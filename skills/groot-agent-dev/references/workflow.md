@@ -33,8 +33,8 @@ verification-before-completion → 更新手册 → requesting-code-review。子
    `LIMBS_BIN`、`API_DIR`（默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（默认当前目录）。
 3. 在当前目录运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ...`
    （使用 limbs 时再加 `--limbs-bin ... --api-dir ... --cmd-allowed-dirs ...`），
-   写出 `gagents.yaml`、`gagents.yaml.example`、`ga`、`AGENTS.md`/`CLAUDE.md` 规则片段与
-   `.gitignore` 条目。已有 `gagents.yaml` 时不清空（覆盖需 `--force`）。
+   写出 `gagents.yaml`（唯一本机配置，字段参考技能目录 `templates/gagents.example.yaml`）、`ga`、
+   `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `gagents.yaml` 时不清空（覆盖需 `--force`）。
 4. `init.sh` 不改 `$GROOT_HOME`、不建 Agent 目录、不创建 `apis/`、不自动提交。
 
 ## 2. 创建 Agent
@@ -48,7 +48,7 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 3. `./ga new <agent>` 建骨架；按 `agent-contract.md` 写 `agent.md`、`skills/<name>/SKILL.md`。
 4. 需要 MCP 时按 `mcp-cookbook.md`：通用 MCP 写 `<agent>/mcp/<name>.json`（模板
    `templates/mcp-generic.json`），机器路径只写 `__VAR__`，新变量加到 `gagents.yaml` 与
-   `gagents.yaml.example`；`command` 用自定义变量（如 `__MY_MCP_BIN__`）。
+   `command` 用自定义变量（如 `__MY_MCP_BIN__`）。
 5. 可选（仅使用 limbs api-proxy 时）：写 `apis/<name>.json`，`./ga gen-skills <agent> <api_name...>`
    生成 Skill（生成物不得手改），并在 Agent 的 `mcp/api-proxy.json` 配置 api-proxy。
 6. `./ga check <agent>` 通过。
@@ -65,7 +65,6 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 - 改 `apis/*.json`（仅 limbs api-proxy）→ `./ga gen-skills <agent> <api_name...>` 重新生成 →
   `./ga deploy <agent> apis` → 重启 Groot。API 改名后手工删除旧 Skill 目录。
 - 改动涉及的 README 章节同步更新；手册与实际资产不一致按缺陷处理。
-- 同步更新 `gagents.yaml.example`（新增变量时）。
 
 ## 4. 部署（`deploy.sh`）
 
@@ -163,5 +162,5 @@ GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 - [ ] 不使用 limbs 时：MCP 的 `command` 使用自定义变量（如 `__MY_MCP_BIN__`）且已在 `gagents.yaml` 定义。
 - [ ] `./ga check` 通过；README 7 节齐全、与资产一致、无密钥与机器路径。
 - [ ] `./ga deploy` 成功并已提醒重启 Groot；`./ga smoke` 通过（跳过的层已明确说明）。
-- [ ] 新增变量已写入 `gagents.yaml.example`；未提交 `gagents.yaml` 与任何真实密钥。
+- [ ] 未提交 `gagents.yaml` 与任何真实密钥（新增变量只需写在本机 `gagents.yaml` 并在手册第 4 节说明变量名与获取途径）。
 - [ ] 开发过程按 Superpowers 流程执行（设计 → 计划 → TDD → 验证 → 评审）。

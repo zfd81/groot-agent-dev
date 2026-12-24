@@ -34,7 +34,7 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
    # 使用 limbs 时再加：--limbs-bin /absolute/path/to/limbs --api-dir ~/.groot/api
    ```
 
-   `init.sh` 生成 `gagents.yaml`（git 忽略）、`gagents.yaml.example`、`./ga`、`AGENTS.md`、
+   `init.sh` 生成 `gagents.yaml`（唯一本机配置，git 忽略）、`./ga`、`AGENTS.md`、
    `CLAUDE.md`（带标记规则片段，已有文件保留原文并追加）与 `.gitignore` 条目。已存在
    `gagents.yaml` 时不重复初始化；覆盖需 `--force`。
 3. 已有 `gagents.yaml` 时直接读取，不要重复初始化。工作区根下的 `docs/superpowers/specs/`
@@ -80,7 +80,7 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    limbs），写设计文档与 `writing-plans` 计划；`./ga new <agent>` 建骨架（`agent.md`、
    `README.md`、`mcp/`、`skills/`）；写 `agent.md`、`skills/<name>/SKILL.md`；需要 MCP 时按
    `mcp-cookbook.md` 写 `<agent>/mcp/<name>.json`（`command` 用 `__VAR__` 占位符，如自定义
-   `__MY_MCP_BIN__`，在 `gagents.yaml` / `.example` 加同名变量）；仅使用 limbs api-proxy 时再写
+   `__MY_MCP_BIN__`，在 `gagents.yaml` 加同名变量）；仅使用 limbs api-proxy 时再写
    `apis/<name>.json` 并 `./ga gen-skills <agent> <api_name...>`；`./ga check <agent>`；按
    `readme-spec.md` 写完 `README.md` 再 `./ga check`；`./ga deploy <agent> [apis]`；提醒用户
    重启 Groot；`./ga smoke <agent>` 并做一次真实对话。

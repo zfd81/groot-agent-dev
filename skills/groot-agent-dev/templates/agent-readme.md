@@ -34,7 +34,7 @@
 
 ## 4. 配置
 
-所有配置写在本机 `gagents.yaml`（由 `gagents.yaml.example` 复制，已 git 忽略）。
+所有配置写在工作区根唯一的本机文件 `gagents.yaml` 里（已 git 忽略，不要提交；由技能 `init.sh` 生成）。
 
 | 变量 | 含义 | 怎么获取 | 必填 |
 |------|------|----------|------|
@@ -53,9 +53,8 @@
 在工作区根目录执行，按顺序：
 
 ```bash
-# 1) 准备本机配置（已存在则跳过）
-cp gagents.yaml.example gagents.yaml
-# 编辑 gagents.yaml，按第 4 节填好变量
+# 1) 准备并编辑本机配置 gagents.yaml（工作区未初始化时先运行技能的 init.sh）
+# 按第 4 节把变量填进 gagents.yaml
 
 # 2) 预览：确认占位符都能渲染
 ./ga deploy --dry-run @AGENT_NAME@

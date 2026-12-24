@@ -45,8 +45,9 @@ CMD_ALLOWED_DIRS: ""
 - 配置为**扁平 YAML**：只支持顶层 `KEY: VALUE`，不支持嵌套、列表、锚点；支持整行注释与
   行内 `#` 注释（值里不要出现 `#`）；值可加单引号或双引号；`~`、`${HOME}`、`$HOME` 会展开。
 - 相对路径按**工作区根目录**解析（`GROOT_HOME`、`API_DIR`、`LIMBS_BIN`、`CMD_ALLOWED_DIRS`）。
-- `gagents.yaml` 已被 `.gitignore` 忽略，**只填本机**；`gagents.yaml.example` 是可提交的模板
-  （值为空或占位），不要在里面写真实凭证。
+- `gagents.yaml` 是**唯一**的配置文件，已被 `.gitignore` 忽略，**只填本机**（含本机路径与
+  `GROOT_API_KEY`，不要提交）；需要参考字段时看本文件或技能目录的
+  `templates/gagents.example.yaml`（仅作模板示例，不会生成到工作区）。
 
 ## 首次初始化生成的文件
 
@@ -54,8 +55,7 @@ CMD_ALLOWED_DIRS: ""
 
 | 文件 | 说明 |
 |------|------|
-| `gagents.yaml` | 本机配置；已存在且无 `--force` 时报错不覆盖 |
-| `gagents.yaml.example` | 模板（已存在不覆盖） |
+| `gagents.yaml` | 唯一本机配置；已存在且无 `--force` 时报错不覆盖 |
 | `ga` | 可执行入口命令，转发到技能目录 `scripts/`；内嵌技能目录默认路径 |
 | `AGENTS.md`、`CLAUDE.md` | 带 `<!-- groot-agent-dev:start/end -->` 标记的工作区规则；已有文件保留原文并追加，重复运行不重复追加 |
 | `.gitignore` | 追加 `gagents.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |

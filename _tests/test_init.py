@@ -43,7 +43,7 @@ def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> 
     assert 'GROOT_API_KEY: "test-key"' in config
     assert "LIMBS_BIN: /opt/limbs" in config
     assert f"CMD_ALLOWED_DIRS: {ws.resolve()}" in config
-    assert (ws / "gagents.yaml.example").is_file()
+    assert not (ws / "gagents.yaml.example").exists()
     ga = ws / "ga"
     assert ga.is_file()
     assert os.access(ga, os.X_OK)

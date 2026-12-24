@@ -54,8 +54,7 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 
 | 文件 | 说明 |
 |------|------|
-| `gagents.yaml` | 本机配置（git 忽略）：本地 Groot 路径、访问 URL、Key 等 |
-| `gagents.yaml.example` | 可提交的配置模板 |
+| `gagents.yaml` | 唯一的本机配置（git 忽略）：本地 Groot 路径、访问 URL、Key 等 |
 | `ga` | 工作区入口命令，转发到技能目录 `scripts/` |
 | `AGENTS.md`、`CLAUDE.md` | 带标记的工作区规则片段（已有文件保留原文并追加） |
 | `.gitignore` | 追加 `gagents.yaml` 等条目（幂等） |
@@ -67,7 +66,6 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 ```text
 <工程目录>/
 ├── gagents.yaml               # 本机配置（git 忽略）
-├── gagents.yaml.example       # 配置模板
 ├── ga                         # 入口命令
 ├── AGENTS.md / CLAUDE.md      # 工作区规则片段
 ├── apis/<api-name>.json       # 可选：limbs api-proxy 的全局 API 定义（仅用 limbs 时）
