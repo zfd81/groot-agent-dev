@@ -121,3 +121,42 @@ exit 0
     )
     script.chmod(0o755)
     return {"bin": script, "log": log, "capture": capture}
+
+
+@pytest.fixture
+def fake_curl(tmp_path: Path) -> dict[str, Path]:
+    """假 curl：按 URL 回放 JSON 与状态码，并把参数写入日志。"""
+    bin_dir = tmp_path / "curl-bin"
+    bin_dir.mkdir()
+    log = tmp_path / "curl.log"
+    script = bin_dir / "curl"
+    script.write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+if [ -n "${FAKE_CURL_LOG:-}" ]; then printf '%s\\n' "$*" >> "$FAKE_CURL_LOG"; fi
+url=""
+for a in "$@"; do
+  case "$a" in
+    http://*|https://*) url="$a" ;;
+  esac
+done
+health_body='{"status":"healthy","checks":{"mcp_servers":{"info":[{"name":"api-proxy","tools_count":1}]},"skills":{"info":{"count":2}}}}'
+models_body='{"data":[{"id":"m1"},{"id":"m2"}]}'
+chat_body='{"id":"c1","session_id":"s1","choices":[{"message":{"content":"正常"}}]}'
+tools_body='[{"name":"api-proxy","tools":[{"name":"call_api"}]}]'
+skills_body='["demo-skill","api-demo"]'
+body="$health_body"
+code="${FAKE_HEALTH_CODE:-200}"
+case "$url" in
+  */web/health) body="${FAKE_HEALTH_BODY:-$health_body}"; code="${FAKE_HEALTH_CODE:-200}" ;;
+  */models) body="${FAKE_MODELS_BODY:-$models_body}"; code="${FAKE_MODELS_CODE:-200}" ;;
+  */chat/completions) body="${FAKE_CHAT_BODY:-$chat_body}"; code="${FAKE_CHAT_CODE:-200}" ;;
+  */web/tools) body="${FAKE_TOOLS_BODY:-$tools_body}"; code="${FAKE_TOOLS_CODE:-200}" ;;
+  */web/skills) body="${FAKE_SKILLS_BODY:-$skills_body}"; code="${FAKE_SKILLS_CODE:-200}" ;;
+esac
+printf '%s\n%s' "$body" "$code"
+""",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return {"bin": bin_dir, "log": log}
