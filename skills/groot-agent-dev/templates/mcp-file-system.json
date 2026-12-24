@@ -1,0 +1,9 @@
+{
+  "name": "file-system",
+  "type": "stdio",
+  "description": "文件系统 MCP（file-system）",
+  "isActive": true,
+  "error_policy": "report",
+  "command": "__LIMBS_BIN__",
+  "args": ["file-system", "--allowed-dirs", "__FS_ALLOWED_DIRS__"]
+}

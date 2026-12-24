@@ -1,0 +1,9 @@
+{
+  "name": "web-fetch",
+  "type": "stdio",
+  "description": "网页正文抓取 MCP（web-fetch）",
+  "isActive": true,
+  "error_policy": "report",
+  "command": "__LIMBS_BIN__",
+  "args": ["web-fetch", "--timeout", "15", "--cache-ttl", "300", "--page-chars", "12000"]
+}

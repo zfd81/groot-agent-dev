@@ -1,0 +1,9 @@
+{
+  "name": "cmd-exec",
+  "type": "stdio",
+  "description": "命令执行 MCP（cmd-exec）",
+  "isActive": true,
+  "error_policy": "report",
+  "command": "__LIMBS_BIN__",
+  "args": ["cmd-exec", "--allowed-dirs", "__CMD_ALLOWED_DIRS__", "--allowed-cmds", "git,python3"]
+}

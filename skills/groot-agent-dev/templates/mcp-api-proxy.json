@@ -1,0 +1,10 @@
+{
+  "name": "api-proxy",
+  "type": "stdio",
+  "description": "HTTP API 代理 MCP（api-proxy）",
+  "isActive": true,
+  "error_policy": "report",
+  "command": "__LIMBS_BIN__",
+  "args": ["api-proxy", "--api-dir", "__API_DIR__"],
+  "env": {}
+}
