@@ -43,6 +43,10 @@ if [ "$name" = "groot" ]; then
   echo "错误: groot 是平台保留名，不能作为 Agent 名" >&2
   exit 1
 fi
+if [ "$name" = "apis" ]; then
+  echo "错误: apis 是工作区保留名（apis/ 存放全局 API 定义），不能作为 Agent 名" >&2
+  exit 1
+fi
 if [ -e "$workspace_root/$name" ] || [ -L "$workspace_root/$name" ]; then
   echo "错误: 工作区中已存在 $workspace_root/$name" >&2
   exit 1

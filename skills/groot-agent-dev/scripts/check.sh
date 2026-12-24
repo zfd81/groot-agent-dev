@@ -124,6 +124,8 @@ check_agent() {
     desc="$(fm_get "$agent_md" description)"
     if [ -z "$desc" ]; then
       fail "Agent $name: agent.md frontmatter 缺少非空 description"
+    elif printf '%s' "$desc" | grep -q 'TODO' || printf '%s' "$desc" | grep -q '@AGENT_NAME@'; then
+      fail "Agent $name: agent.md 的 description 仍是模板占位（TODO），请填写实际用途"
     else
       pass "Agent $name: description 非空"
     fi
@@ -252,6 +254,12 @@ check_agent() {
         fail "Agent $name: README.md 缺少章节: $sec"
       fi
     done
+    if grep -q 'TODO' "$readme"; then
+      fail "Agent $name: README.md 仍含 TODO 占位，请按 readme-spec 补齐后删除"
+    fi
+    if grep -q '@AGENT_NAME@' "$readme"; then
+      fail "Agent $name: README.md 仍含 @AGENT_NAME@ 占位"
+    fi
     scan_secrets "$readme" "Agent $name README.md"
     scan_assets "$readme" "Agent $name README.md"
   fi

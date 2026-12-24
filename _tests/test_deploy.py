@@ -199,3 +199,71 @@ def test_deploy_missing_groot_home_errors(ws, fake_groot):
     result = _deploy(ws, "demo-agent")
     assert result.returncode != 0
     assert "GROOT_HOME" in result.stderr
+
+
+def test_deploy_rejects_unsafe_target_names(ws, fake_groot):
+    _setup_ws(ws, fake_groot)
+    _make_agent(ws)
+    outside = ws.parent / "evil"
+    outside.mkdir()
+    (outside / "agent.md").write_text("---\ndescription: evil\n---\n", encoding="utf-8")
+    for bad in ("../evil", "foo/bar", "groot", "../"):
+        result = _deploy(ws, bad)
+        assert result.returncode != 0, bad
+    assert not (fake_groot["groot_home"] / "evil").exists()
+    assert not (fake_groot["agents"] / "foo").exists()
+
+
+def test_deploy_rejects_cmd_allowed_dirs_dotdot_and_symlink(ws, fake_groot):
+    import os
+
+    _make_agent(ws)
+    outside = ws.parent / "outside"
+    outside.mkdir()
+    base = (
+        f"GROOT_HOME: {fake_groot['groot_home']}\n"
+        "GROOT_URL: http://localhost:8080\n"
+        f"API_DIR: {fake_groot['api_dir']}\n"
+    )
+    (ws / "gagents.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {ws}/../outside\n", encoding="utf-8")
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode != 0
+    assert "CMD_ALLOWED_DIRS" in result.stderr
+    assert not (fake_groot["agents"] / "demo-agent").exists()
+
+    link = ws / "link"
+    os.symlink(outside, link)
+    (ws / "gagents.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {link}\n", encoding="utf-8")
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode != 0
+    assert "CMD_ALLOWED_DIRS" in result.stderr
+    assert not (fake_groot["agents"] / "demo-agent").exists()
+
+
+def test_deploy_ignores_stale_target_files(ws, fake_groot):
+    _setup_ws(ws, fake_groot)
+    _make_agent(ws)
+    stale_dir = fake_groot["agents"] / "demo-agent" / "mcp"
+    stale_dir.mkdir(parents=True)
+    stale = stale_dir / "stale.json"
+    stale.write_text('{"name":"stale","command":"__OLD_VAR__"}\n', encoding="utf-8")
+    result = _deploy(ws, "demo-agent")
+    assert result.returncode == 0, result.stderr
+    assert "http://localhost:8080" in (fake_groot["agents"] / "demo-agent" / "agent.md").read_text(encoding="utf-8")
+    assert "__OLD_VAR__" in stale.read_text(encoding="utf-8")
+
+
+def test_deploy_apis_does_not_touch_other_api_dir_files(ws, fake_groot):
+    _setup_ws(ws, fake_groot)
+    _make_agent(ws)
+    _make_api(ws)
+    other_dir = fake_groot["api_dir"]
+    other_dir.mkdir(parents=True)
+    other = other_dir / "other_api.json"
+    other_text = '{"name":"other","description":"d","url":"__GROOT_URL__/x","method":"GET"}\n'
+    other.write_text(other_text, encoding="utf-8")
+    result = _deploy(ws, "demo-agent", "apis")
+    assert result.returncode == 0, result.stderr
+    assert (other_dir / "demo_api.json").is_file()
+    assert "http://localhost:8080/plugins/demo" in (other_dir / "demo_api.json").read_text(encoding="utf-8")
+    assert other.read_text(encoding="utf-8") == other_text

@@ -287,3 +287,30 @@ def test_check_unknown_agent_arg_fails(ws: Path, fake_groot):
     result = _check(ws, "no-such-agent")
     assert result.returncode != 0
     assert "no-such-agent" in result.stderr
+
+
+def test_check_unfilled_scaffold_fails(ws: Path, fake_groot):
+    from conftest import run_script as _run
+
+    (ws / "gagents.yaml").write_text(
+        f"GROOT_HOME: {fake_groot['groot_home']}\n"
+        "GROOT_URL: http://localhost:8080\n"
+        "LIMBS_BIN: /opt/limbs\n",
+        encoding="utf-8",
+    )
+    created = _run("new-agent.sh", "demo-agent", cwd=ws)
+    assert created.returncode == 0, created.stderr
+    result = _check(ws, "demo-agent")
+    assert result.returncode != 0
+    assert "TODO" in result.stdout or "占位" in result.stdout
+    agent = ws / "demo-agent"
+    agent_md = (agent / "agent.md").read_text(encoding="utf-8")
+    agent_md = agent_md.replace(
+        [l for l in agent_md.splitlines() if l.startswith("description:")][0],
+        "description: 演示用途",
+    )
+    (agent / "agent.md").write_text(agent_md, encoding="utf-8")
+    readme = (agent / "README.md").read_text(encoding="utf-8").replace("TODO", "示例")
+    (agent / "README.md").write_text(readme, encoding="utf-8")
+    result = _check(ws, "demo-agent")
+    assert result.returncode == 0, result.stdout

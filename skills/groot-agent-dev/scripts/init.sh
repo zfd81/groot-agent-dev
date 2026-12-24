@@ -123,6 +123,9 @@ done
 # 5) .gitignore 追加条目（幂等）
 gitignore="$workspace/.gitignore"
 [ -e "$gitignore" ] || : > "$gitignore"
+if [ -s "$gitignore" ] && [ "$(tail -c 1 "$gitignore" | wc -l | tr -d ' ')" = "0" ]; then
+  printf '\n' >> "$gitignore"
+fi
 for entry in 'gagents.yaml' '__pycache__/' '*.py[cod]' '.pytest_cache/' '.env' '.DS_Store' '.superpowers/'; do
   if ! grep -qxF "$entry" "$gitignore"; then
     printf '%s\n' "$entry" >> "$gitignore"

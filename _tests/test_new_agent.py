@@ -70,3 +70,10 @@ def test_new_accepts_max_length_and_uppercase(ws: Path) -> None:
     result = run_script("new-agent.sh", name, cwd=ws)
     assert result.returncode == 0, result.stderr
     assert (ws / name / "agent.md").is_file()
+
+
+def test_new_rejects_reserved_apis_name(ws: Path) -> None:
+    _setup_ws(ws)
+    result = run_script("new-agent.sh", "apis", cwd=ws)
+    assert result.returncode != 0
+    assert not (ws / "apis" / "agent.md").exists()

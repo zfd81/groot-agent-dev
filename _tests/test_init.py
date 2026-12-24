@@ -90,3 +90,12 @@ def test_init_rejects_unknown_option(ws: Path) -> None:
     result = run_script("init.sh", "--no-such-option", cwd=ws)
     assert result.returncode == 2
     assert "未知参数" in result.stderr
+
+
+def test_init_preserves_gitignore_without_trailing_newline(ws: Path, fake_groot: dict[str, Path]) -> None:
+    (ws / ".gitignore").write_text("# keep me", encoding="utf-8")
+    assert _init(ws, fake_groot).returncode == 0
+    lines = (ws / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "# keep me"
+    for entry in GITIGNORE_ENTRIES:
+        assert entry in lines, entry

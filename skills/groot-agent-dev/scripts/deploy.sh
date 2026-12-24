@@ -51,6 +51,35 @@ if [ -n "$LIMBS_BIN" ] && [ ! -x "$LIMBS_BIN" ]; then
   echo "警告: LIMBS_BIN 不存在或不可执行: ${LIMBS_BIN}（用到 MCP 的 Agent 会启动失败）" >&2
 fi
 
+# 规范化目录路径（相对路径按工作区解析，拒绝 .. 分量，解析已存在部分的符号链接）
+resolve_dir_path() {
+  local p="$1" cur suffix=""
+  case "$p" in
+    /*) ;;
+    *) p="$workspace_root/$p" ;;
+  esac
+  case "/$p/" in
+    */../*)
+      return 1
+      ;;
+  esac
+  while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
+    p="${p%/}"
+  done
+  cur="$p"
+  while [ "$cur" != "/" ] && [ ! -e "$cur" ]; do
+    suffix="/$(basename "$cur")$suffix"
+    cur="$(dirname "$cur")"
+  done
+  if [ -d "$cur" ]; then
+    local real
+    real="$(cd "$cur" && pwd -P)" || return 1
+    printf '%s%s\n' "$real" "$suffix"
+  else
+    printf '%s\n' "$p"
+  fi
+}
+
 # cmd-exec 白名单只能指向工作区目录内，防止误把无关目录放开给 Agent
 if [ -n "$CMD_ALLOWED_DIRS" ]; then
   normalized="$(printf '%s' "$CMD_ALLOWED_DIRS" | tr ',' '\n')"
@@ -58,7 +87,11 @@ if [ -n "$CMD_ALLOWED_DIRS" ]; then
     d="${d#"${d%%[![:space:]]*}"}"
     d="${d%"${d##*[![:space:]]}"}"
     [ -z "$d" ] && continue
-    case "$d" in
+    if ! resolved="$(resolve_dir_path "$d")"; then
+      echo "错误: CMD_ALLOWED_DIRS 含非法路径（不允许 .. 分量）: ${d}" >&2
+      exit 1
+    fi
+    case "$resolved" in
       "$workspace_root"|"$workspace_root"/*) ;;
       *)
         echo "错误: CMD_ALLOWED_DIRS 必须位于工作区目录 ${workspace_root} 之内，非法项: ${d}" >&2
@@ -83,6 +116,14 @@ else
     if [ "$t" = "apis" ]; then
       DEPLOY_APIS=1
     else
+      if ! printf '%s' "$t" | grep -Eq '^[A-Za-z][A-Za-z0-9_-]{0,30}$'; then
+        echo "错误: Agent 名不合规（命名规则 ^[A-Za-z][A-Za-z0-9_-]{0,30}\$）: $t" >&2
+        exit 1
+      fi
+      if [ "$t" = "groot" ] || [ "$t" = "apis" ]; then
+        echo "错误: 保留名不能作为部署目标: $t" >&2
+        exit 1
+      fi
       if [ ! -f "$workspace_root/$t/agent.md" ]; then
         echo "错误: 未知目标或不是 Agent 目录（缺少 $t/agent.md）: $t" >&2
         exit 1
@@ -157,10 +198,17 @@ if [ "${#AGENTS[@]}" -gt 0 ]; then
     else
       mkdir -p "$dst"
       "${RSYNC[@]}" "$src/" "$dst/"
-      for f in "$dst"/agent.md "$dst"/mcp/*.json "$dst"/skills/*/SKILL.md; do
-        if [ -f "$f" ]; then
-          render_file "$f" || exit 1
-        fi
+      # 只渲染本次从源同步过去的文件；目标目录里残留的旧文件不预检也不改写
+      if [ -f "$dst/agent.md" ]; then
+        render_file "$dst/agent.md" || exit 1
+      fi
+      for f in "$src"/mcp/*.json; do
+        [ -f "$f" ] || continue
+        render_file "$dst/mcp/$(basename "$f")" || exit 1
+      done
+      for f in "$src"/skills/*/SKILL.md; do
+        [ -f "$f" ] || continue
+        render_file "$dst/${f#"$src"/}" || exit 1
       done
     fi
     deployed+=("$name")
@@ -175,10 +223,9 @@ if [ "$DEPLOY_APIS" -eq 1 ]; then
   else
     mkdir -p "$API_DIR"
     "${RSYNC[@]}" "$workspace_root/apis/" "$API_DIR/"
-    for f in "$API_DIR"/*.json; do
-      if [ -f "$f" ]; then
-        render_file "$f" || exit 1
-      fi
+    # 只渲染本次同步的 API 文件；API_DIR 共享目录里其他工程的 API 定义不动
+    for f in "${api_srcs[@]}"; do
+      render_file "$API_DIR/$(basename "$f")" || exit 1
     done
     echo "已同步 apis -> $API_DIR"
   fi
