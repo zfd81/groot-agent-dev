@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 初始化 Groot Agent 工作区：写 gagents.yaml、ga、工作区规则与 .gitignore。
+# 初始化 Groot Agent 工作区：写 config.yaml、ga、工作区规则与 .gitignore。
 set -euo pipefail
 
 usage() {
@@ -12,10 +12,10 @@ usage() {
   --url URL                本机 Groot 访问地址，默认 http://localhost:8080
   --api-key KEY            Groot API Key，默认空
   --skill-dir PATH         技能目录（默认按本脚本位置推导），写入 ga 的默认定位路径
-  --force                  已存在 gagents.yaml 时覆盖重写（不加则保留原配置，仅补齐 ga/规则/.gitignore）
+  --force                  已存在 config.yaml 时覆盖重写（不加则保留原配置，仅补齐 ga/规则/.gitignore）
 
 其他变量（MCP/资产用到的 __VAR__ 占位符）不通过参数传入、也不预置：需要时直接编辑
-gagents.yaml 追加同名 KEY: VALUE（变量名与取值由该 MCP/资产决定）。
+config.yaml 追加同名 KEY: VALUE（变量名与取值由该 MCP/资产决定）。
 USAGE
 }
 
@@ -54,13 +54,13 @@ fi
 groot_home_written="${groot_home_arg:-~/.groot}"
 
 existing_config=0
-if [ -f "$workspace/gagents.yaml" ] && [ "$force" -ne 1 ]; then
+if [ -f "$workspace/config.yaml" ] && [ "$force" -ne 1 ]; then
   existing_config=1
 fi
 
 # 1) 本机配置（已有配置且未 --force 时保留原文件，仅补齐入口命令、规则与 .gitignore）
 if [ "$existing_config" -eq 1 ]; then
-  echo "提示: 已存在 $workspace/gagents.yaml，保留原配置（覆盖请加 --force）"
+  echo "提示: 已存在 $workspace/config.yaml，保留原配置（覆盖请加 --force）"
 else
   {
     printf '# Groot Agent 工作区配置（由 groot-agent-dev init.sh 生成；扁平 YAML，值里不要有 #）\n'
@@ -70,7 +70,7 @@ else
     printf 'GROOT_API_KEY: "%s"\n' "$api_key"
     printf '# 任意资产（mcp/*.json、agent.md、skills/*/SKILL.md、apis/*.json）里出现一个 __VAR__ 占位符，\n'
     printf '# 就按同名 KEY 在这里追加一行 KEY: VALUE；变量名与取值由该 MCP/资产决定，没有固定清单。\n'
-  } > "$workspace/gagents.yaml"
+  } > "$workspace/config.yaml"
 fi
 
 # 2) 入口命令 ga
@@ -102,7 +102,7 @@ gitignore="$workspace/.gitignore"
 if [ -s "$gitignore" ] && [ "$(tail -c 1 "$gitignore" | wc -l | tr -d ' ')" = "0" ]; then
   printf '\n' >> "$gitignore"
 fi
-for entry in 'gagents.yaml' '__pycache__/' '*.py[cod]' '.pytest_cache/' '.env' '.DS_Store' '.superpowers/'; do
+for entry in 'config.yaml' '__pycache__/' '*.py[cod]' '.pytest_cache/' '.env' '.DS_Store' '.superpowers/'; do
   if ! grep -qxF "$entry" "$gitignore"; then
     printf '%s\n' "$entry" >> "$gitignore"
   fi
@@ -126,7 +126,7 @@ else
   echo "已初始化 Groot Agent 工作区: $workspace"
 fi
 cat <<EOF
-  配置:      $workspace/gagents.yaml（已 git 忽略，不要提交）
+  配置:      $workspace/config.yaml（已 git 忽略，不要提交）
   入口命令:  $workspace/ga
   工作区规则: $workspace/AGENTS.md、$workspace/CLAUDE.md
 

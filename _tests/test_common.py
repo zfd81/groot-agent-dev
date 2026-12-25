@@ -26,7 +26,7 @@ def _bash(skill_dir: Path, cwd: Path, code: str, env: dict[str, str] | None = No
 
 
 def _write_config(ws: Path, text: str) -> None:
-    (ws / "gagents.yaml").write_text(text, encoding="utf-8")
+    (ws / "config.yaml").write_text(text, encoding="utf-8")
 
 
 def _basic_config(groot_home: str = "~/.groot") -> str:
@@ -65,7 +65,7 @@ def test_gagents_workspace_env_overrides(skill_dir: Path, tmp_path: Path) -> Non
 def test_missing_config_errors(skill_dir: Path, tmp_path: Path) -> None:
     result = _bash(skill_dir, tmp_path, "true")
     assert result.returncode != 0
-    assert "gagents.yaml" in result.stderr
+    assert "config.yaml" in result.stderr
 
 
 def test_config_expands_home_quotes_and_strips_inline_comment(

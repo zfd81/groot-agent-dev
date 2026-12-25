@@ -1,6 +1,6 @@
-# 工作区配置 `gagents.yaml`
+# 工作区配置 `config.yaml`
 
-工作区 = 包含 `gagents.yaml` 的目录。脚本从当前目录向上查找，或由环境变量
+工作区 = 包含 `config.yaml` 的目录。脚本从当前目录向上查找，或由环境变量
 `GAGENTS_WORKSPACE` 显式指定；工作区根即 Agent 目录、`apis/` 与 `docs/` 所在目录。
 
 ## 核心字段
@@ -17,19 +17,21 @@ GROOT_API_KEY: ""
 ```
 
 - `GROOT_HOME`、`GROOT_URL` 必填且非空；缺少时脚本报错退出。
-- `GROOT_API_KEY` 可空，由 Web 界面「设置 → API Keys」创建，只写在本机 `gagents.yaml`。
+- `GROOT_API_KEY` 可空，由 Web 界面「设置 → API Keys」创建，只写在本机 `config.yaml`。
 
 ## 资产变量（通用规则）
 
-资产里机器相关或随本机变化的值一律写成 `__UPPER_SNAKE__` 占位符，并在 `gagents.yaml` 用
+资产里机器相关或随本机变化的值一律写成 `__UPPER_SNAKE__` 占位符，并在 `config.yaml` 用
 **同名顶层 KEY** 定义，部署/生成时替换成它的值：
 
 - 适用于 `mcp/*.json` 的任意字符串字段（`command`、`args`、`env`、`baseUrl` 等），也适用于
   `agent.md`、`skills/*/SKILL.md`、`apis/*.json` 中的占位符。
 - **变量名由使用它的 MCP/资产决定，没有固定清单、没有预设参数表**：MCP 需要哪些参数，就在它的
-  配置里写对应占位符，再在 `gagents.yaml` 加同名变量。例如某 MCP 配置写
+  配置里写对应占位符，再在 `config.yaml` 加同名变量。例如某 MCP 配置写
   `"command": "__SOME_MCP_BIN__"`，就加 `SOME_MCP_BIN: "/absolute/path/to/some-mcp"`；
   这里的变量名只是示例，可换成任何 `[A-Z][A-Z0-9_]*` 名字。
+- **谁判定**：AI/开发者读 MCP 文档、`--help`或源码后判定——随本机变化/敏感的路径与凭证用占位符，
+  固定常量直接写在资产里；用户只需给 MCP 位置与文档，不需要指出哪些是占位符。
 - `init.sh` 不预置任何 MCP/资产变量；新增资产时再按占位符追加。变量未定义或为空时，
   `deploy.sh` / `gen-skills.sh` 在预检阶段报错中止（只检查所选资产实际引用的变量）。
 - 变量值按原样渲染（只展开 `~`、`$HOME`、`${HOME}`）；路径值请写绝对路径或 `~/...`。
@@ -39,7 +41,7 @@ GROOT_API_KEY: ""
 ### 示例：某些可选 MCP 实现用到的变量
 
 如果你使用 limbs 提供的 MCP 或 `api-proxy gen-skills`，对应模板会引用以下占位符；只有所选资产
-里实际出现这些占位符时才需要在 `gagents.yaml` 定义，技能本身不要求它们：
+里实际出现这些占位符时才需要在 `config.yaml` 定义，技能本身不要求它们：
 
 | 占位符 | 变量 | 含义 |
 |--------|------|------|
@@ -54,9 +56,9 @@ GROOT_API_KEY: ""
 - 配置为**扁平 YAML**：只支持顶层 `KEY: VALUE`，不支持嵌套、列表、锚点；支持整行注释与
   行内 `#` 注释（值里不要出现 `#`）；值可加单引号或双引号；`~`、`${HOME}`、`$HOME` 会展开。
 - 除上述核心路径与 limbs 示例路径外，自定义变量请写绝对路径或 `~/...`。
-- `gagents.yaml` 是**唯一**的配置文件，已被 `.gitignore` 忽略，**只填本机**（含本机路径与
+- `config.yaml` 是**唯一**的配置文件，已被 `.gitignore` 忽略，**只填本机**（含本机路径与
   `GROOT_API_KEY`，不要提交）；需要参考字段时看本文件或技能目录的
-  `templates/gagents.example.yaml`（仅作模板示例，不会生成到工作区）。
+  `templates/config.example.yaml`（仅作模板示例，不会生成到工作区）。
 
 ## 首次初始化生成的文件
 
@@ -64,10 +66,10 @@ GROOT_API_KEY: ""
 
 | 文件 | 说明 |
 |------|------|
-| `gagents.yaml` | 唯一本机配置（仅核心字段 + 通用占位符说明）；已存在且无 `--force` 时保留原文件，只补齐其余生成物 |
+| `config.yaml` | 唯一本机配置（仅核心字段 + 通用占位符说明）；已存在且无 `--force` 时保留原文件，只补齐其余生成物 |
 | `ga` | 可执行入口命令，转发到技能目录 `scripts/`；内嵌技能目录默认路径 |
 | `AGENTS.md`、`CLAUDE.md` | 带 `<!-- groot-agent-dev:start/end -->` 标记的工作区规则；已有文件保留原文并追加，重复运行不重复追加 |
-| `.gitignore` | 追加 `gagents.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |
+| `.gitignore` | 追加 `config.yaml`、`__pycache__/`、`*.py[cod]`、`.pytest_cache/`、`.env`、`.DS_Store`、`.superpowers/`（幂等） |
 
 `init.sh` 不改 `$GROOT_HOME`、不创建 Agent 目录、不创建 `apis/`、不自动提交。
 
@@ -75,7 +77,7 @@ GROOT_API_KEY: ""
 
 | 写法 | 谁替换、何时 | 用途 |
 |------|--------------|------|
-| `__SOME_VAR__` 等 `__UPPER_SNAKE__` | `deploy.sh` / `gen-skills.sh` 按 `gagents.yaml` 同名变量渲染 | 机器路径与随本机变化的值（部署时） |
+| `__SOME_VAR__` 等 `__UPPER_SNAKE__` | `deploy.sh` / `gen-skills.sh` 按 `config.yaml` 同名变量渲染 | 机器路径与随本机变化的值（部署时） |
 | `${SOME_ENV}` | Groot 运行期展开 | 只用于 MCP 配置 `args`、`env`、`headers` 的值 |
 | `$${SOME_ENV}` | limbs 自己（每次调用时） | 只出现在 `apis/*.json` 的 `auth` 与模板里引用凭证（仅 limbs） |
 
@@ -94,6 +96,6 @@ GROOT_API_KEY: ""
   `~/.gemini/skills/groot-agent-dev`）→ Claude 插件缓存
   `~/.claude/plugins/cache/*/groot-agent-dev/*/skills/groot-agent-dev`（按版本取最新）→
   `ga` 内嵌路径。
-- `GROOT_URL`、`GROOT_API_KEY`、`GROOT_SESSION`：冒烟脚本中环境变量优先于 `gagents.yaml`。
+- `GROOT_URL`、`GROOT_API_KEY`、`GROOT_SESSION`：冒烟脚本中环境变量优先于 `config.yaml`。
 - `eval "$(./ga env)"` 导出 `GROOT_HOME`、`GROOT_URL`，以及非空时的 `API_DIR`、`LIMBS_BIN` 与
   `GROOT_API_KEY`（stdout 是终端时不打印 Key 值）。

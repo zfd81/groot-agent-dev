@@ -33,7 +33,7 @@
 
 ## 4. 配置
 
-所有配置写在工作区根唯一的本机文件 `gagents.yaml` 里（已 git 忽略，不要提交；由技能 `init.sh` 生成）。
+所有配置写在工作区根唯一的本机文件 `config.yaml` 里（已 git 忽略，不要提交；由技能 `init.sh` 生成）。
 
 | 变量 | 含义 | 怎么获取 | 必填 |
 |------|------|----------|------|
@@ -45,15 +45,15 @@
 变量表不是固定清单：本 Agent 的 `mcp/*.json`、`agent.md`、`skills/`、`apis/` 里实际出现哪些
 `__VAR__` 占位符，就在这里逐行列出同名变量；未引用的变量不要列。
 
-> **凭证只填本机 `gagents.yaml`，不要写进仓库任何文件、日志或对话记录。** 本文档只出现变量名与 `<your-xxx-key>` 占位符。
+> **凭证只填本机 `config.yaml`，不要写进仓库任何文件、日志或对话记录。** 本文档只出现变量名与 `<your-xxx-key>` 占位符。
 
 ## 5. 部署步骤
 
 在工作区根目录执行，按顺序：
 
 ```bash
-# 1) 准备并编辑本机配置 gagents.yaml（工作区未初始化时先运行技能的 init.sh）
-# 按第 4 节把变量填进 gagents.yaml
+# 1) 准备并编辑本机配置 config.yaml（工作区未初始化时先运行技能的 init.sh）
+# 按第 4 节把变量填进 config.yaml
 
 # 2) 预览：确认占位符都能渲染
 ./ga deploy --dry-run @AGENT_NAME@
@@ -122,7 +122,7 @@ curl -s "$GROOT_URL/chat/completions" \
 
 | 现象 | 原因 | 处理 |
 |------|------|------|
-| 部署报 `未定义的配置变量: XXX` 或 `配置变量为空: XXX` | `gagents.yaml` 没填该变量 | 按第 4 节补齐后重新部署 |
+| 部署报 `未定义的配置变量: XXX` 或 `配置变量为空: XXX` | `config.yaml` 没填该变量 | 按第 4 节补齐后重新部署 |
 | `/web/health` 的 MCP `tools_count: 0` 且带 `error` | MCP 的 `command` 渲染路径不对、不可执行，或该 MCP 依赖的配置变量/共享目录凭证缺失 | 按 MCP 的报错修正路径或补齐变量后重启 Groot |
-| 调用返回 401 | `GROOT_API_KEY` 无效或过期 | 在 Web 界面重新创建 Key，更新 `gagents.yaml` |
+| 调用返回 401 | `GROOT_API_KEY` 无效或过期 | 在 Web 界面重新创建 Key，更新 `config.yaml` |
 | 回答没有按 Skill 步骤 | Skill 未加载或被调用方 system 消息覆盖 | 用 `/web/skills` 核对清单，重启 Groot 后重试 |

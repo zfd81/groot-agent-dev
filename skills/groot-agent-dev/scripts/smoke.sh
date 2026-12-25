@@ -4,14 +4,14 @@
 # 用法：
 #   smoke.sh [agent-name]
 #   GROOT_API_KEY=<key> GROOT_SESSION=<cookie> smoke.sh <agent-name>
-# 凭证优先级：进程环境变量 > gagents.yaml。
+# 凭证优先级：进程环境变量 > config.yaml。
 set -euo pipefail
 
 usage() {
   cat <<'USAGE'
 用法: smoke.sh [agent-name]
 
-三层冒烟（凭证优先级：环境变量 > gagents.yaml）：
+三层冒烟（凭证优先级：环境变量 > config.yaml）：
   1. 健康检查（免认证）：GET /web/health，MCP 无 error 才算通过
   2. API 层（GROOT_API_KEY）：GET /models、一次 POST /chat/completions
   3. Web 层（GROOT_SESSION，Web 登录 Cookie）：GET /web/tools、/web/skills

@@ -8,7 +8,7 @@ from conftest import run_script
 
 
 def _setup_ws(ws: Path, fake_groot: dict[str, Path], limbs_bin: str, extra: str = "") -> None:
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         f"API_DIR: {fake_groot['api_dir']}\n"

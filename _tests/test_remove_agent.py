@@ -10,7 +10,7 @@ from conftest import run_script
 
 
 def _setup(ws: Path, fake_groot: dict[str, Path], name: str = "demo-agent") -> Path:
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:9900\n",
         encoding="utf-8",
@@ -65,7 +65,7 @@ def test_remove_missing_runtime_ok(ws: Path, fake_groot):
 
 
 def test_remove_rejects_non_agent_dir(ws: Path, fake_groot):
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:9900\n",
         encoding="utf-8",

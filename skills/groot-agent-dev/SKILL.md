@@ -8,34 +8,34 @@ description: 创建、修改、调试、测试、发布、删除 Groot Agent（�
 本技能是标准 Agent Skill（`SKILL.md` + `scripts/` + `references/` + `templates/`），可在任何支持
 Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它让 Agent 在**任意工程目录**
 配合 Superpowers 完成 Groot Agent 的创建、修改、调试、测试、发布、删除与使用手册维护。
-工作区（包含 `gagents.yaml` 的目录）由本技能初始化；技能与脚本路径相互独立。
+工作区（包含 `config.yaml` 的目录）由本技能初始化；技能与脚本路径相互独立。
 
 **命令只是执行层**：用户用自然语言提出需求即可，由你读本技能后通过 shell 调用 `./ga` 与
 `scripts/` 下的脚本；`./ga ...` 也是用户可手工复现的命令，会写进 Agent 使用手册。
 
 ## 第一步：定位或初始化工作区
 
-1. 从当前目录向上查找 `gagents.yaml`（也可设 `GAGENTS_WORKSPACE` 指定工作区）。
+1. 从当前目录向上查找 `config.yaml`（也可设 `GAGENTS_WORKSPACE` 指定工作区）。
 2. 找不到时，向用户确认本地 Groot 配置并用 `init.sh` 初始化（`cwd` 作为工作区根）：
    - `GROOT_HOME`：本机 Groot 工作目录，默认 `~/.groot`（部署目标是 `$GROOT_HOME/agents/<agent>`）
    - `GROOT_URL`：本机 Groot 访问地址，默认 `http://localhost:8080`
    - `GROOT_API_KEY`：Groot API Key（Web 界面「设置 → API Keys」创建），可先留空
    - 其他变量不预置、没有固定清单：**任何资产**（`mcp/*.json`、`agent.md`、
-     `skills/*/SKILL.md`、`apis/*.json`）里出现一个 `__VAR__` 占位符，就在 `gagents.yaml`
+     `skills/*/SKILL.md`、`apis/*.json`）里出现一个 `__VAR__` 占位符，就在 `config.yaml`
      追加同名 `KEY: VALUE`（变量名与取值由该 MCP/资产决定）；用到具体 MCP 实现（如可选的
      limbs 模板）时按其占位符追加即可。**不使用外部 MCP 时不需要安装任何 MCP 工具。**
 
-   运行（只传本地 Groot 三项；MCP/资产变量用时再编辑生成的 `gagents.yaml` 追加）：
+   运行（只传本地 Groot 三项；MCP/资产变量用时再编辑生成的 `config.yaml` 追加）：
 
    ```bash
    bash <本技能目录>/scripts/init.sh \
      --groot-home ~/.groot --url http://localhost:8080 --api-key ""
    ```
 
-   `init.sh` 生成 `gagents.yaml`（唯一本机配置，git 忽略）、`./ga`、`AGENTS.md`、
+   `init.sh` 生成 `config.yaml`（唯一本机配置，git 忽略）、`./ga`、`AGENTS.md`、
    `CLAUDE.md`（带标记规则片段，已有文件保留原文并追加）与 `.gitignore` 条目。已存在
-   `gagents.yaml` 时保留原配置，只补齐 `ga`、规则片段与 `.gitignore`（覆盖配置需 `--force`）。
-3. 已有 `gagents.yaml` 时直接读取；若工作区还没有 `./ga`，运行上面的 `init.sh` 接入（不会覆盖
+   `config.yaml` 时保留原配置，只补齐 `ga`、规则片段与 `.gitignore`（覆盖配置需 `--force`）。
+3. 已有 `config.yaml` 时直接读取；若工作区还没有 `./ga`，运行上面的 `init.sh` 接入（不会覆盖
    已有配置）。工作区根下的 `docs/superpowers/specs/` 放设计文档、`docs/superpowers/plans/`
    放实施计划。
 
@@ -43,7 +43,7 @@ Agent Skills 的智能体（Claude Code、Codex、Cursor 等）中加载。它�
 
 按需读取本技能目录 `references/`：
 
-- `config.md`：`gagents.yaml` 字段、三种占位符、`init.sh` 生成的文件、环境变量与工作区发现
+- `config.md`：`config.yaml` 字段、三种占位符、`init.sh` 生成的文件、环境变量与工作区发现
 - `agent-contract.md`：`agent.md` / `SKILL.md` / `mcp/*.json` / `apis/*.json` 格式与运行期行为（**写或改任何资产前必读**）
 - `workflow.md`：命令、部署、gen-skills、校验、冒烟、删除、排错速查与发布前清单
 - `readme-spec.md`：Agent 使用手册（`README.md`）推荐 7 节骨架（可额外加节）、每节必答与自检
@@ -89,9 +89,9 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    同步 README 对应章节。
 3. **新增 MCP**：读 `mcp-cookbook.md`，写 `<agent>/mcp/<name>.json`（`isActive` 显式 `true`、
    `command` 为 `__VAR__` 占位符（或标准系统命令如 `/bin/sh`）、`name` 同 Agent 唯一；
-   占位符对应的变量按同名键加到 `gagents.yaml`；
+   占位符对应的变量按同名键加到 `config.yaml`；
    通用模板 `templates/mcp-generic.json`、远程模板 `templates/mcp-remote.json`），
-   新占位符对应的变量只加到 `gagents.yaml`，不改脚本；`./ga deploy <agent>` 后重启
+   新占位符对应的变量只加到 `config.yaml`，不改脚本；`./ga deploy <agent>` 后重启
    Groot，核对 `/web/health`、`/web/tools`。
 4. **新增 API 与生成 Skill（可选，仅使用 limbs api-proxy）**：若用户已装 limbs 并选择
    api-proxy：在 `apis/<name>.json` 写定义（`description` 说明调用时机与错误语义；`${param}`
@@ -131,9 +131,10 @@ agent 按其 skills/plugins 机制），不要绕过流程。
   stdio 的 `command` 用 `__VAR__` 占位符（如 `__MY_MCP_BIN__`）或标准系统命令（如 `/bin/sh`），
   远程类型写 `baseUrl`；使用 limbs api-proxy 时
   `apis/*.json` 的 `description` 必填且 ≤1024 字符。
-- **占位符（通用规则）**：仓库资产只写 `__UPPER_SNAKE__` 占位符，每个占位符在本机 `gagents.yaml`
+- **占位符（通用规则）**：仓库资产只写 `__UPPER_SNAKE__` 占位符，每个占位符在本机 `config.yaml`
   有同名 `KEY: VALUE`（变量名/数量由所用 MCP 与资产决定，没有预设清单）；`${VAR}` 与 `$${VAR}`
-  不被渲染；变量缺失或为空时部署/生成在预检阶段中止。
+  不被渲染；变量缺失或为空时部署/生成在预检阶段中止。**哪些值要写成占位符由 AI 读 MCP 文档/源码
+  判定**（机器路径/随本机变化/凭证→占位符，固定常量→直接写），用户只提供 MCP 位置与文档。
 - **安全**：任何密钥、令牌不写进仓库资产、使用手册、日志或示例；手册里只写变量名与
   `<your-xxx>` 占位；使用 limbs 时 `CMD_ALLOWED_DIRS` 必须位于工作区内、不把 `/` 放进
   `file-system` 白名单。

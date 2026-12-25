@@ -20,7 +20,7 @@ README_SECTIONS = [
 
 
 def _setup_ws(ws: Path) -> None:
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         "GROOT_HOME: ~/.groot\nGROOT_URL: http://localhost:8080\n",
         encoding="utf-8",
     )

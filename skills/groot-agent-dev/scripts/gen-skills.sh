@@ -6,7 +6,7 @@
 #   带 API 名：只生成列出的 API，避免把不相关的 API Skill 带进 Agent
 #
 # apis/*.json 里的 __VAR__ 不能直接交给 limbs（它要求 url 是绝对 http(s) 地址）。
-# 这里先按 gagents.yaml 渲染到临时目录再调用 gen-skills；仓库源文件保持占位符。
+# 这里先按 config.yaml 渲染到临时目录再调用 gen-skills；仓库源文件保持占位符。
 set -euo pipefail
 
 usage() {
@@ -16,8 +16,8 @@ usage() {
 从工作区 apis/*.json 生成 api-proxy 的 Skill 到 <agent>/skills/：
   - 不带 API 名：生成全部 API 的 Skill
   - 带 API 名：只生成列出的 API（未知名报错）
-  - 调用前把 apis 的 __VAR__ 按 gagents.yaml 渲染到临时目录，源文件不改
-  - 需要 gagents.yaml 的 LIMBS_BIN 指向可执行的 limbs
+  - 调用前把 apis 的 __VAR__ 按 config.yaml 渲染到临时目录，源文件不改
+  - 需要 config.yaml 的 LIMBS_BIN 指向可执行的 limbs
 USAGE
 }
 
@@ -42,7 +42,7 @@ if [ ! -f "$workspace_root/$agent/agent.md" ]; then
   exit 1
 fi
 if [ -z "$LIMBS_BIN" ]; then
-  echo "错误: gagents.yaml 缺少 LIMBS_BIN（gen-skills 是 limbs api-proxy 的可选能力；未安装 limbs 请改用手写 Skill 或自定义 MCP）" >&2
+  echo "错误: config.yaml 缺少 LIMBS_BIN（gen-skills 是 limbs api-proxy 的可选能力；未安装 limbs 请改用手写 Skill 或自定义 MCP）" >&2
   exit 1
 fi
 if [ ! -x "$LIMBS_BIN" ]; then

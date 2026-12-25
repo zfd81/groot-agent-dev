@@ -56,7 +56,7 @@ def _valid_api() -> dict:
 
 
 def _setup_valid(ws: Path, fake_groot: dict[str, Path], name: str = "demo-agent") -> Path:
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "test-key"\n'
@@ -272,7 +272,7 @@ def test_check_mcp_command_standard_binary_passes(ws: Path, fake_groot):
     data["env"] = {}
     (agent / "mcp" / "api-proxy.json").unlink()
     (agent / "mcp" / "sh-wrapper.json").write_text(json.dumps(data), encoding="utf-8")
-    with (ws / "gagents.yaml").open("a", encoding="utf-8") as fh:
+    with (ws / "config.yaml").open("a", encoding="utf-8") as fh:
         fh.write("MY_MCP_BIN: /usr/local/bin/my-mcp\n")
     result = _check(ws)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -289,7 +289,7 @@ def test_check_remote_mcp_requires_base_url(ws: Path, fake_groot):
         "headers": {"Authorization": "Bearer ${REMOTE_MCP_TOKEN}"},
     }
     (agent / "mcp" / "remote.json").write_text(json.dumps(remote), encoding="utf-8")
-    with (ws / "gagents.yaml").open("a", encoding="utf-8") as fh:
+    with (ws / "config.yaml").open("a", encoding="utf-8") as fh:
         fh.write("REMOTE_MCP_URL: https://example.com/mcp\n")
     result = _check(ws)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -370,7 +370,7 @@ def test_check_unknown_agent_arg_fails(ws: Path, fake_groot):
 def test_check_unfilled_scaffold_fails(ws: Path, fake_groot):
     from conftest import run_script as _run
 
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         "LIMBS_BIN: /opt/limbs\n",
@@ -409,7 +409,7 @@ def test_check_non_object_json_fails(ws: Path, fake_groot, target):
 
 def test_check_accepts_custom_mcp_var_without_limbs(ws: Path, fake_groot):
     agent = _setup_valid(ws, fake_groot)
-    (ws / "gagents.yaml").write_text(
+    (ws / "config.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "test-key"\n'

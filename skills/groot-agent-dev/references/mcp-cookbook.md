@@ -8,10 +8,26 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 1. 确定给哪个 Agent 用（`<agent>/mcp/<mcp-name>.json`）。
 2. 写 JSON，机器相关/随本机变化的值只写 `__VAR__` 占位符；**变量名由你的 MCP 配置自己决定**
    （该 MCP 需要什么参数就起什么占位符名，没有预设清单）。
-3. 每个用到的占位符都在 `gagents.yaml` 加同名 `KEY: VALUE`（新变量不需要改脚本）。
+3. 每个用到的占位符都在 `config.yaml` 加同名 `KEY: VALUE`（新变量不需要改脚本）。
 4. `./ga deploy <agent>`；涉及 `apis/` 时加 `apis`（仅 limbs api-proxy 场景）。
 5. 重启 Groot（MCP 配置不热加载）。
 6. 用 `./ga smoke <agent>` 与 `/web/tools` 核对工具清单。
+
+## 谁来判定哪些值要写成变量（AI 负责）
+
+用户通常只提供 MCP 的位置（可执行文件、包/仓库、远端地址）和使用文档，**不会逐项指出哪个参数要
+配置、哪个要保密**。读文档、`--help`、示例配置或源码后，由你自行判定并在设计文档/手册中说明：
+
+| 值的性质 | 处理方式 |
+|----------|----------|
+| 本机可执行文件/目录/配置文件路径、随机器变化的地址或端口 | 写成 `__VAR__` 占位符，并在 `config.yaml` 加同名 `KEY: VALUE` |
+| API Key、token、密码等凭证 | 资产中只能写占位符：`command` 用 `__VAR__`（经 `config.yaml` 渲染）；`args`/`env`/`headers` 可用 `__VAR__` 或 `${ENV}`（由 Groot 进程环境注入）。**绝不写真实值** |
+| 协议常量、子命令名、固定 flag、固定超时、非敏感的固定参数 | 直接写在 `mcp/*.json`，不必抽成变量 |
+
+- 判定完把需要在 `config.yaml` 填的变量名、含义、获取方式告诉用户（只写变量名与获取途径，不写值），
+  并同步到 `<agent>/README.md` 第 4 节；手册只列本 Agent 资产实际引用的占位符。
+- 不要问用户“哪些字段是保密的”；这是技能/AI 的职责。表里拿不准时按“随本机变化/需要保密”处理成变量。
+- `./ga check` 会辅助拦截机器路径与常见密钥特征；遗漏的变量仍会由部署预检兜底。
 
 ## 文件位置与公共字段
 
@@ -56,7 +72,7 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 ```
 
 - 把 `name` 改成你的 MCP 名，把 `__MCP_COMMAND__` 改成自己的变量名（如 `__MY_MCP_BIN__`），
-  在 `gagents.yaml` 里写 `MY_MCP_BIN: "/absolute/path/to/your-mcp"`；`args` 按该 MCP 参数填写。
+  在 `config.yaml` 里写 `MY_MCP_BIN: "/absolute/path/to/your-mcp"`；`args` 按该 MCP 参数填写。
 - `stdio` 的 `command`：机器相关可执行文件必须用 `__UPPER_SNAKE__` 占位符（仓库里不能写机器
   路径）；标准系统命令可直接写绝对路径（如 `/bin/sh`，实际参数放 `args` 并用占位符，如
   `"args": ["-c", "exec \"__MY_MCP_BIN__\" --serve"]`）；也可写 PATH 中的命令名。不能写 `~`
@@ -82,7 +98,7 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 ```
 
 - 远程类型用 `baseUrl`（不是 `url`），必填；Groot 不对 `baseUrl` 做环境变量展开，随机器或环境
-  变化时用 `__VAR__` 占位符（在 `gagents.yaml` 定义同名变量）。
+  变化时用 `__VAR__` 占位符（在 `config.yaml` 定义同名变量）。
 - `headers` 的值支持 `${VAR}`，令牌由 Groot 进程环境提供，**不写进仓库**；`$${VAR}` 是
   limbs api-proxy 的写法，不要混用。
 - 不要覆盖 `Content-Type`、`Mcp-Session-Id`、`Mcp-Protocol-Version` 等传输层必需头。
@@ -92,14 +108,14 @@ Agent。**使用 MCP 不要求安装 limbs**；limbs 只是可选的现成实现
 
 | 写法 | 谁替换 | 用途 |
 |------|--------|------|
-| `__MY_MCP_BIN__`、`__LIMBS_BIN__` 等 `__UPPER_SNAKE__` | `deploy.sh`（部署时） | 机器路径与凭证注入；变量在 `gagents.yaml` 同名键 |
+| `__MY_MCP_BIN__`、`__LIMBS_BIN__` 等 `__UPPER_SNAKE__` | `deploy.sh`（部署时） | 机器路径与凭证注入；变量在 `config.yaml` 同名键 |
 | `${SOME_ENV}` | Groot 运行期展开 | 只用于 `args`、`env`、`headers` 的值 |
 | `$${SOME_ENV}` | limbs 自己（每次调用） | 只出现在 `apis/*.json` 的 `auth`/模板里（仅 limbs） |
 
 新增路径变量示例：
 
 ```yaml
-# gagents.yaml
+# config.yaml
 MY_MCP_BIN: "/absolute/path/to/your-mcp"
 ```
 
@@ -118,7 +134,7 @@ Groot 对 stdio 的 `command` 不做环境变量展开：机器相关可执行�
 
 [limbs](https://gitee.com/moss81/limbs.git)（`make build` 产出 `dist/limbs`）提供四个现成的 MCP：
 `api-proxy`、`cmd-exec`、`file-system`、`web-fetch`。**仅当你使用 limbs 时才需要**
-`gagents.yaml` 的 `LIMBS_BIN`（以及 `api-proxy` 需要的 `API_DIR`、`cmd-exec` 需要的
+`config.yaml` 的 `LIMBS_BIN`（以及 `api-proxy` 需要的 `API_DIR`、`cmd-exec` 需要的
 `CMD_ALLOWED_DIRS`）。模板位于技能目录：`templates/mcp-api-proxy.json`、`templates/mcp-cmd-exec.json`、
 `templates/mcp-file-system.json`、`templates/mcp-web-fetch.json`。
 
@@ -183,7 +199,7 @@ Groot 对 stdio 的 `command` 不做环境变量展开：机器相关可执行�
 ```
 
 `--allowed-dirs` 必须是最小必要范围的绝对路径，禁止随手写 `/`；`FS_ALLOWED_DIRS` 是自定义
-变量（在 `gagents.yaml` 添加）。
+变量（在 `config.yaml` 添加）。
 
 ### web-fetch
 
