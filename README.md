@@ -94,6 +94,61 @@ eval "$(./ga env)"                           # 导出 GROOT_HOME / GROOT_URL / A
 
 AI 会自动替你运行这些命令；用户只需在对话中提需求，并在需要重启 Groot、创建 API Key 时配合。
 
+## 部署 Agent 详细步骤
+
+开发完成（`./ga check` 通过）后，在**工作区根目录**按下列步骤部署到本地 Groot：
+
+```bash
+# 1) 确认本机配置 .groot-agent.yaml（不存在时先初始化工作区）
+bash <技能目录>/scripts/init.sh \
+  --groot-home ~/.groot --url http://localhost:8080 --api-key ""
+# 编辑 .groot-agent.yaml：确认 GROOT_HOME、GROOT_URL、GROOT_API_KEY；
+# 资产（mcp/*.json、agent.md、skills/*、apis/*.json）里每个 __VAR__ 占位符都要有同名变量
+
+# 2) 静态校验（无凭证）
+./ga check <agent>
+
+# 3) 若使用了 apis/*.json 且改过 API 定义，先重新生成 api-proxy Skill（需 limbs）
+# ./ga gen-skills <agent> <api_name...>
+
+# 4) 部署预演，不写文件
+./ga deploy --dry-run <agent> [apis]
+
+# 5) 正式部署（Agent → $GROOT_HOME/agents/<agent>/；带 apis 时同步到 API_DIR 并渲染占位符）
+./ga deploy <agent> [apis]
+```
+
+预期：`./ga check` 输出 `结果: 通过`；`--dry-run` 只显示预览清单（Agent 根级 `README.md` 不在清单中）；
+正式部署输出 `已部署 Agent: <agent>`（涉及 apis 时还有 `已同步 apis -> ...`）。
+
+```bash
+# 6) 重启 Groot（agent.md / mcp/ / apis/ 只在启动时读取；skills/ 下一次请求即生效，无需重启）
+#    先确认没有正在进行的对话。方式 A（推荐）：Web 界面 $GROOT_URL/ui/ → 设置 → 集群管理 → 重启
+#    方式 B：命令行重启本机监督模式实例
+groot -p 8080 status                       # 查看状态与工作进程 PID
+kill -TERM <监督进程 PID>                  # 工作进程的父进程即监督进程，等待旧进程退出
+# 按平时方式重新启动 Groot（例如）
+groot
+until curl -s "$GROOT_URL/web/health" | jq -e '.status == "healthy"' >/dev/null; do sleep 1; done
+
+# 7) 验证：健康检查 / 冒烟 / 真实对话（凭证用环境变量传入，不写进仓库）
+eval "$(./ga env)"
+curl -s "$GROOT_URL/web/health" | jq '.status'
+GROOT_API_KEY=<your-groot-api-key> GROOT_SESSION=<cookie> ./ga smoke <agent>
+curl -s "$GROOT_URL/chat/completions" \
+  -H "Authorization: Bearer <your-groot-api-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"user":"manual-verify","agent_name":"<agent>","messages":[{"role":"user","content":"你好"}]}' \
+  | jq -r '.choices[0].message.content'
+```
+
+注意：
+
+- 技能脚本只负责写部署目标，**不自动重启 Groot、不自动 git commit**；重启前会先提醒/确认。
+- `./ga deploy` 增量覆盖，不删除目标目录里多出来的文件；运行目录若存在旧的 Agent 根级 `README.md` 需人工删除。
+- 缺少凭证时冒烟会标注「跳过」，跳过不等于通过；`./ga check`、`./ga smoke` 的完整行为见
+  [`references/workflow.md`](skills/groot-agent-dev/references/workflow.md)。
+
 ## 技能目录结构
 
 ```text

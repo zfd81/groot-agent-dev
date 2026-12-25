@@ -52,25 +52,50 @@
 在工作区根目录执行，按顺序：
 
 ```bash
-# 1) 准备并编辑本机配置 .groot-agent.yaml（工作区未初始化时先运行技能的 init.sh）
-# 按第 4 节把变量填进 .groot-agent.yaml
+# 1) 准备本机配置 .groot-agent.yaml（工作区未初始化时先运行技能的 init.sh）
+#    确认 GROOT_HOME / GROOT_URL / GROOT_API_KEY；按第 4 节补齐本 Agent 资产引用的 __VAR__ 变量
+#    该文件是本机文件（已 git 忽略），不要把真实值写进仓库、日志或手册
 
-# 2) 预览：确认占位符都能渲染
+# 2) 静态校验（无凭证，先拦住格式/占位符/手册问题）
+./ga check @AGENT_NAME@
+
+# 3) 若本 Agent 使用 apis/*.json 且改动过 API 定义：先重新生成 api-proxy Skill
+# ./ga gen-skills @AGENT_NAME@ <api_name...>
+
+# 4) 部署预演：确认占位符都能渲染、同步清单符合预期
 ./ga deploy --dry-run @AGENT_NAME@
 
-# 3) 部署（依赖 apis/ 时一起部署）
-./ga deploy @AGENT_NAME@ apis
+# 5) 正式部署
+./ga deploy @AGENT_NAME@
+# 使用 apis/*.json 时把 apis 一起部署：
+# ./ga deploy @AGENT_NAME@ apis
 ```
 
-预期输出：`已部署 Agent: @AGENT_NAME@`（与 `已同步 apis -> ...`，若涉及 apis），并列出生效方式提示。仓库侧的 `@AGENT_NAME@/README.md` 不随部署发布。
+每一步的预期结果：
 
-接着**重启 Groot**（`agent.md` 与 `mcp/` 只在启动时读取）。重启前确认没有正在进行的会话。
+- 第 2 步输出 `结果: 通过`，无 `[FAIL]`。
+- 第 4 步不写文件；输出 `[dry-run] 将部署 Agent` 与 rsync 预览清单，`README.md` 不在清单里。
+- 第 5 步输出 `已部署 Agent: @AGENT_NAME@`（涉及 apis 时还有 `已同步 apis -> ...`），并打印生效方式提示。
+- 部署目标只有 `agent.md`、`mcp/`、`skills/` 等资产；本手册 `@AGENT_NAME@/README.md` 是仓库侧文档，不随部署发布。
 
-若修改了 `apis/*.json`，需重新生成 Skill：
+### 重启 Groot（部署后必须执行）
+
+`agent.md` 与 `mcp/` 只在 Groot 启动时读取，部署后需要重启；`skills/` 下一次请求即生效，无需重启。
+本技能的脚本不会自动重启 Groot。重启前先确认没有正在进行的会话，任选一种方式：
 
 ```bash
-./ga gen-skills @AGENT_NAME@ <api_name...>
+# 方式 A（推荐）：打开 $GROOT_URL/ui/ 登录 Web 界面 → 设置 → 集群管理 → 重启
+# 方式 B：命令行重启本机监督模式实例
+groot -p 8080 status                    # 查看状态与工作进程 PID
+kill -TERM <监督进程 PID>               # 工作进程的父进程即监督进程；等待旧进程退出
+# 按平时的启动方式重新启动 Groot，例如：
+groot
+# 等健康检查恢复（另开终端或后台启动后执行）
+until curl -s "$GROOT_URL/web/health" | jq -e '.status == "healthy"' >/dev/null; do sleep 1; done
+curl -s "$GROOT_URL/web/health" | jq '.status'
 ```
+
+部署后若需重新确认：`eval "$(./ga env)"` 后查看 `$GROOT_URL/web/health`，再按第 6 节做冒烟与真实对话。
 
 ## 6. 验证
 

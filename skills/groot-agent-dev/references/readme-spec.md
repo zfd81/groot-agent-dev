@@ -39,10 +39,16 @@
   （占位符名 = 变量名），没有固定清单；未引用的变量不要列。**只写变量名与获取途径，不写值**；
   示例用 `<your-groot-api-key>` 这类占位符；提示「凭证只填本机 `.groot-agent.yaml`，不要写进仓库文件、
   日志或对话记录」。
-- **5. 部署步骤**：可直接复制的命令序列：准备并编辑工作区根的 `.groot-agent.yaml`（没有则先用技能
-  `init.sh` 初始化或参考技能目录 `templates/groot-agent.example.yaml`）→ `./ga deploy --dry-run <agent>` →
-  `./ga deploy <agent> [apis]` → 重启 Groot；每一步写预期输出；
-  修改过 `apis/*.json` 时补 `./ga gen-skills <agent> <api...>`；说明手册本身不随部署发布。
+- **5. 部署步骤**：写成可直接照做的完整部署运行手册，而不只是几条命令——按顺序覆盖：
+  1. 准备本机 `.groot-agent.yaml`（没有则先 `init.sh` 初始化或参考技能目录
+     `templates/groot-agent.example.yaml`；按第 4 节补变量，不写真实值）；
+  2. `./ga check <agent>` 静态校验；
+  3. 改过 `apis/*.json` 时补 `./ga gen-skills <agent> <api...>`（仅使用 api-proxy 的 Agent）；
+  4. `./ga deploy --dry-run <agent> [apis]` 预览；
+  5. `./ga deploy <agent> [apis]` 正式部署；
+  6. 重启 Groot（说明为什么必须重启、先确认无活跃会话；给出 Web 界面
+     「设置 → 集群管理 → 重启」与命令行终止监督进程再启动两种方式，以及健康恢复检查）；
+  7. 说明每一步的预期输出、手册不随部署发布、技能脚本不自动重启 Groot。
 - **6. 验证**：按顺序给出：`./ga check <agent>`；健康检查命令
   `curl -s "$GROOT_URL/web/health" | jq '.checks.mcp_servers'` 与成功长什么样；`./ga smoke <agent>`
   与缺凭证时跳过的说明；一次真实 `/chat/completions` 请求样例与预期输出。

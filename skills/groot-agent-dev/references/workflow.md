@@ -86,7 +86,9 @@ verification-before-completion → 更新手册 → requesting-code-review。子
   README，`skills/*/README.md` 保留），随后渲染目标中的 `agent.md`、`mcp/*.json`、
   `skills/*/SKILL.md`；`apis/` 同步到 `API_DIR` 并渲染 `*.json`。
 - 增量覆盖，不删除目标目录多出来的文件；目标目录若已有旧 `README.md` 需人工删除。
-- 不自动重启 Groot，只打印生效提示与健康检查命令。
+- 不自动重启 Groot，只打印生效提示与健康检查命令；需要向用户确认后重启（Web 界面
+  「设置 → 集群管理 → 重启」，或命令行向监督进程发 SIGTERM 后按原方式启动 `groot`，再用
+  `$GROOT_URL/web/health` 确认恢复）。`skills/` 下一次请求即生效，无需重启。
 - 未知目标（没有 `<agent>/agent.md`）报错退出。
 
 ## 5. 可选：生成 api-proxy Skill（`gen-skills.sh`，需 limbs）
