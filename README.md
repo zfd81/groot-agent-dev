@@ -15,19 +15,35 @@ Agent 的创建、修改、调试、测试、发布、删除，并维护 Agent �
   **limbs 是可选的**：只有使用 limbs 提供的 MCP（api-proxy / cmd-exec / file-system / web-fetch）
   或 `gen-skills` 时才需要安装 limbs（<https://gitee.com/moss81/limbs.git>，`make build` 产出
   `dist/limbs`）。不用外部 MCP 的 Agent 不需要安装 limbs。
-- 本机有 `bash`、`rsync`、`jq`、`curl`、`python3`（`init.sh` 渲染入口命令与生成骨架用）。
+- 本机有 `bash`、`rsync`、`jq`、`curl`、`python3`（`init.sh` 渲染入口命令与生成骨架用）；
+  支持 macOS / Linux 环境。
+- 使用 `npx skills` 安装时需要 Node.js / `npx`；手动安装需要 `git`。
 - 所用 agent 已启用 Superpowers 或兼容技能集（如 `superpowers:brainstorming`、
-  `superpowers:writing-plans`、`superpowers:test-driven-development` 等）。
+  `superpowers:writing-plans`、`superpowers:test-driven-development` 等；未安装时按所用 agent
+  的技能/插件机制安装，例如 Claude Code 可装 `superpowers@claude-plugins-official`）。
 - 调业务接口需要在 Groot Web 界面「设置 → API Keys」创建 API Key；核对 `/web/tools`、
   `/web/skills` 需要浏览器登录后的 Web 会话 Cookie。
 
-## 安装
+## 安装、升级与卸载
+
+### 安装
+
+用 [skills](https://github.com/vercel-labs/skills) CLI 安装（推荐全局安装，任意工程都能用）：
 
 ```bash
-npx skills add zfd81/groot-agent-dev
+# 全局安装到用户级技能目录（推荐），按提示选择要安装到的 agent
+npx skills add zfd81/groot-agent-dev -g
+
+# 只想安装在当前工程（项目级）时：
+# npx skills add zfd81/groot-agent-dev -p
+
+npx skills list                              # 确认已安装
 ```
 
-也可以手动软链或复制到所用 agent 的技能目录（常见位置：`~/.agents/skills/groot-agent-dev`、
+安装后在所用 agent 中新开一个会话即可加载本技能。安装后如果 AI 没有主动识别，可以在需求里
+明确说“使用 `groot-agent-dev` 技能”。
+
+也可以手动安装（git clone 后软链/复制到所用 agent 的技能目录，常见位置：`~/.agents/skills/groot-agent-dev`、
 `~/.claude/skills/groot-agent-dev`、`~/.codex/skills/groot-agent-dev`、
 `~/.cursor/skills/groot-agent-dev`、`~/.gemini/skills/groot-agent-dev`）：
 
@@ -37,9 +53,45 @@ mkdir -p ~/.agents/skills
 ln -s "$PWD/groot-agent-dev/skills/groot-agent-dev" ~/.agents/skills/groot-agent-dev
 ```
 
-技能目录自包含：`SKILL.md`、`scripts/`、`references/`、`templates/`。升级用
-`npx skills update groot-agent-dev` 或重新复制/更新软链；工作区文件（`.groot-agent.yaml`、`./ga`、
-Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent-dev` 或删除技能目录。
+技能目录自包含：`SKILL.md`、`scripts/`、`references/`、`templates/`。工作区入口 `./ga` 会自动定位
+已安装的技能目录（`GROOT_AGENT_DEV_SKILL` → 常见技能目录 → Claude 插件缓存 → 内嵌路径）。
+下文命令里的 `<技能目录>` 指已安装的技能目录（如 `~/.agents/skills/groot-agent-dev`），也可以
+通过环境变量 `GROOT_AGENT_DEV_SKILL=<路径>` 显式指定；如果技能装在非常规目录，设置该变量即可。
+
+### 升级
+
+```bash
+npx skills update groot-agent-dev -g         # 只升级本技能（全局安装时）
+# 或更新全部已安装技能
+npx skills update
+
+# 手动安装（软链/复制自 git 仓库）时，在仓库里拉取最新代码即可：
+# git -C <groot-agent-dev 克隆目录> pull --ff-only
+```
+
+升级只更新技能本身的脚本、参考文档与模板：
+
+- 已有工作区的 `.groot-agent.yaml`、`./ga`、各 Agent 源文件、`docs/` 不受影响；部署到 Groot 的
+  Agent 也不会自动变化。
+- 新的骨架/模板只对之后新建的 Agent 生效；已有 Agent 建议升级后跑一次 `./ga check`，按需修改再
+  `./ga deploy`。
+- 如果升级后技能目录位置变了（或用了非常规安装目录），重新运行一次 `init.sh`（会保留已有
+  `.groot-agent.yaml`，只补齐 `./ga` 与规则）或设置 `GROOT_AGENT_DEV_SKILL`。
+
+### 卸载
+
+```bash
+npx skills remove groot-agent-dev             # 或直接删除技能目录 / 软链
+```
+
+卸载技能只删除技能本身，不会删除你的工程和已部署的 Agent：
+
+- 工作区里的 `.groot-agent.yaml`、`./ga`、`AGENTS.md`/`CLAUDE.md` 规则、Agent 源文件与 `docs/`
+  仍在；但 `./ga` 会因找不到技能目录而无法继续使用，不再需要的可自行删除。
+- 已部署到 `$GROOT_HOME/agents/<agent>/` 的 Agent 继续留在 Groot 中运行。如果希望一并清理，
+  先在卸载前运行 `./ga remove <agent> --yes`；卸载后则手工删除 `$GROOT_HOME/agents/<agent>/` 并重启
+  Groot。
+- `.gitignore` 里追加的条目可以保留，不影响工程。
 
 ## 首次使用
 
@@ -61,11 +113,38 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 
 之后 AI 按 Superpowers 流程与你讨论设计、写计划、建骨架、实现、校验、部署，并提醒你重启 Groot。
 
+每个 Agent 目录都会维护一份 `README.md` 使用手册（7 个核心章节：是什么、前置依赖、包含资产、
+配置、部署步骤、验证、生效方式与常见故障），供人和 AI 照着部署、验证与排错；它是仓库侧文档，
+不随部署发布。
+
+## 使用流程与典型对话
+
+技能加载后，你只需要用自然语言提需求；AI 会按 Superpowers 流程完成：
+
+1. **澄清与设计**：用 `brainstorming` 明确边界与工具选型；设计文档写入 `docs/superpowers/specs/`。
+2. **写计划**：用 `writing-plans` 把实现、校验、部署、手册步骤写入 `docs/superpowers/plans/`。
+3. **创建/修改资产**：`./ga new` 建骨架，写 `agent.md`、`skills/`、`mcp/`、`apis/`（按需）与 `README.md`。
+4. **校验与测试**：`./ga check` 静态校验；需要脚本/校验器时按 TDD 开发；改 UI/API 后回归。
+5. **部署与验证**：`./ga deploy`，在你确认后重启 Groot，`./ga smoke` 并做真实对话。
+6. **同步手册**：每次改动 Agent 资产、MCP、API、配置变量或部署方式，都同步更新 `<agent>/README.md`。
+
+你需要配合提供的信息很少：需求目标、要使用的 MCP 位置与文档（如果有）、本机 Groot 的
+`GROOT_HOME` / `GROOT_URL` / `GROOT_API_KEY`，以及重启 Groot 的确认。
+
+常见说法示例：
+
+- 创建：“用 `groot-agent-dev` 创建一个叫 `my-agent` 的 Groot Agent，作用是……”
+- 修改：“修改 `my-agent`：调整……，并让它支持……，改完校验、部署并更新使用手册。”
+- 接入 MCP：“给 `my-agent` 加一个 MCP，位置是 `<可执行文件/仓库>`，文档是 `<地址>`。”
+  （AI 会读文档自行判断哪些值需要占位符并告诉你 `.groot-agent.yaml` 要补哪些变量。）
+- 校验与发布：“校验 `my-agent`，部署到本地 Groot，跑冒烟和真实对话。”
+- 删除：“删除 `my-agent` Agent。”（AI 会先打印将删除的路径，确认后再执行。）
+
 ## 工作区目录结构
 
 ```text
 <工程目录>/
-├── .groot-agent.yaml               # 本机配置（git 忽略）
+├── .groot-agent.yaml           # 本机配置（git 忽略）
 ├── ga                         # 入口命令
 ├── AGENTS.md / CLAUDE.md      # 工作区规则片段
 ├── apis/<api-name>.json       # 可选：limbs api-proxy 的全局 API 定义（仅用 limbs 时）
@@ -77,7 +156,11 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 └── docs/superpowers/{specs,plans}/   # 设计文档与实施计划
 ```
 
-部署后对应本机 Groot：`$GROOT_HOME/agents/<agent>/` 与 `API_DIR`。
+部署后对应本机 Groot：`$GROOT_HOME/agents/<agent>/`；使用 `apis/` 时同步到 `API_DIR`
+（未配置时回退 `$GROOT_HOME/api`）。
+
+`<agent>/README.md` 是该 Agent 的使用手册，给人和 AI 照着部署、验证、排错；改资产/配置/部署方式后
+必须同步更新（手册与实际不一致按缺陷处理）。
 
 ## 常用命令（工作区根）
 
@@ -148,6 +231,33 @@ curl -s "$GROOT_URL/chat/completions" \
 - `./ga deploy` 增量覆盖，不删除目标目录里多出来的文件；运行目录若存在旧的 Agent 根级 `README.md` 需人工删除。
 - 缺少凭证时冒烟会标注「跳过」，跳过不等于通过；`./ga check`、`./ga smoke` 的完整行为见
   [`references/workflow.md`](skills/groot-agent-dev/references/workflow.md)。
+
+## 删除 Agent
+
+```bash
+./ga remove <agent>          # 只打印将删除的工作区目录与部署目标路径，不删除
+./ga remove <agent> --yes    # 删除工作区 <agent>/ 与 $GROOT_HOME/agents/<agent>/
+```
+
+- 删除前请确认 Agent 名；`groot` 与非法名会被拒绝。删除不可恢复，必要时先备份工作区。
+- 不会自动删除全局 `apis/*.json`：不再使用的 API 定义请手工清理，并重新部署或清理 `API_DIR`。
+- 删除后重启 Groot，使运行中的 Agent 列表更新；`skills/` 的删除也遵循 Groot 规则。
+
+## 常见问题
+
+| 现象 | 处理 |
+|------|------|
+| AI 没识别到技能 | 确认已安装且新开了会话；在需求中明确提到 `groot-agent-dev` 技能 |
+| 部署后调用返回 `unknown_agent` / 仍是默认 Agent | `agent.md` 只在启动时读取：重启 Groot 后再试，并确认请求带 `agent_name` |
+| `/chat/completions` 或 `/models` 返回 401 | 检查 `GROOT_API_KEY` 是否有效、是否放进环境变量或本机 `.groot-agent.yaml` |
+| `/web/tools`、`/web/skills` 返回 401 | 这两个接口需要 Web 登录 Cookie（`GROOT_SESSION`），API Key 不能替代 |
+| 部署报 `未定义的配置变量` / `配置变量为空` | 在 `.groot-agent.yaml` 补齐资产实际用到的 `__VAR__` 同名变量；不要把密钥写入仓库 |
+| `/web/health` 中某 MCP 有 `error` 或 `tools_count: 0` | 看错误信息：检查 MCP 的 `command` 是否渲染为可执行路径、配置变量是否为空、远端服务是否可达；改完重启 Groot |
+| 冒烟显示 `部分通过（跳过 N 层）` | 对应层缺凭证：设置 `GROOT_API_KEY` 或 `GROOT_SESSION`；跳过不等于通过 |
+| 提示不在 Groot Agent 工作区 | 在工程根运行 `init.sh` 初始化，或设置 `GAGENTS_WORKSPACE` 指向含 `.groot-agent.yaml` 的目录 |
+| 修改后配置不生效 | `.groot-agent.yaml` 改动后重新 `./ga deploy`；`agent.md`/`mcp/`/`apis/` 改动后重启 Groot；`skills/` 下一次请求即生效 |
+
+更多校验/部署细节见技能目录下 `references/workflow.md`。
 
 ## 技能目录结构
 

@@ -106,6 +106,8 @@ def test_readme_install_and_layout() -> None:
     assert "skills/groot-agent-dev/SKILL.md" in text
     assert "python3 -m pytest _tests" not in text
     assert "开发与测试（本仓库）" not in text
+    for needle in ("安装、升级与卸载", "npx skills update", "npx skills remove", "使用流程与典型对话", "删除 Agent", "常见问题"):
+        assert needle in text, needle
 
 
 def test_skill_has_no_project_specific_traces_or_secrets() -> None:
