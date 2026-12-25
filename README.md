@@ -173,16 +173,6 @@ skills/groot-agent-dev/
 └── templates/                 # ga、配置模板、规则片段、agent/README/SKILL、通用 MCP 与 limbs MCP 骨架
 ```
 
-## 开发与测试（本仓库）
-
-仓库测试位于 `_tests/`，用 pytest + 临时工作区 / 假 limbs / 假 curl 覆盖全部脚本：
-
-```bash
-python3 -m pytest _tests -q
-```
-
-开发约定见 [`CLAUDE.md`](CLAUDE.md)；设计与计划在 `docs/superpowers/`。
-
 ## 范围边界
 
 - 本技能负责 Agent 资产（`agent.md`、Skills、MCP 配置、使用手册；使用 limbs 时还包括 api-proxy
