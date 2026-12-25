@@ -14,7 +14,7 @@ Groot 的 Agent 资产（`agent.md`、Skills、MCP 配置、api-proxy 的 API �
 
 - 一个可通过 `npx skills add zfd81/groot-agent-dev` 安装的标准技能，仓库形态与 `groot-plugin-dev` 一致：技能本体在 `skills/groot-agent-dev/`（含 `SKILL.md`、`references/`、`scripts/`、`templates/`），仓库根放 `README.md`、`_tests/` 与 `docs/superpowers/`。
 - 技能自包含：`scripts/` 提供初始化、脚手架、部署、gen-skills、静态校验、冒烟、删除；`references/` 提供资产契约、工作流、手册规范、配置、MCP 手册；`templates/` 提供工作区配置、入口命令、工作区规则与各资产骨架。不依赖任何具体工程里已有的 Agent、MCP、API、脚本。
-- 工作区靠 `config.yaml` 定位（向上查找或 `GAGENTS_WORKSPACE` 指定），只需保留配置、`./ga` 入口与工作区规则；脚本全部在技能目录，升级技能即升级全部工作区。
+- 工作区靠 `.groot-agent.yaml` 定位（向上查找或 `GAGENTS_WORKSPACE` 指定），只需保留配置、`./ga` 入口与工作区规则；脚本全部在技能目录，升级技能即升级全部工作区。
 - 强制 Superpowers 流程（brainstorming → writing-plans → TDD → systematic-debugging → verification-before-completion → requesting-code-review），与 `groot-plugin-dev` 一致。
 - 每个 Agent 必须有 `<agent>/README.md` 使用手册，按固定骨架写，手册不随部署发布。
 - 所有示例只使用通用占位（`<agent>`、`demo-agent`、`demo_api`），不出现任何具体工程的 Agent 名、API 名、密钥或机器路径。
@@ -38,8 +38,8 @@ Groot 的 Agent 资产（`agent.md`、Skills、MCP 配置、api-proxy 的 API �
 ### 4. 约束
 
 - 资产格式与运行期规则来自 Groot/limbs 官方行为：`agent.md` 非 `groot` 必须有 `description`、`agents` 不列自身/`groot`/未加载名；`SKILL.md` 位于 `skills/<name>/SKILL.md` 且 `name` 与目录一致；`mcp/*.json` 的 `isActive` 显式 `true`、`command` 用 `__VAR__` 占位符；`apis/*.json` 的 `${param}` 必须在 `parameters` 声明、`required` 与 `default` 不同时出现、认证用 `$${ENV}`；`gen-skills` 生成物带标记不得手改。
-- 机器路径不写进仓库资产，统一放本机 `config.yaml`（git 忽略），部署时渲染 `__UPPER_SNAKE__` 占位符；变量缺失或为空时预检中止。
-- 凭证只经环境变量或本机 `config.yaml` 传递，不进入仓库文件、README、日志示例。
+- 机器路径不写进仓库资产，统一放本机 `.groot-agent.yaml`（git 忽略），部署时渲染 `__UPPER_SNAKE__` 占位符；变量缺失或为空时预检中止。
+- 凭证只经环境变量或本机 `.groot-agent.yaml` 传递，不进入仓库文件、README、日志示例。
 - 部署为增量覆盖不删多余文件；Agent 根 `README.md` 排除不发布。
 - 工作区规则写入 `AGENTS.md` 与 `CLAUDE.md`（不同 agent 读取其一），带标记可重复追加。
 
@@ -66,12 +66,12 @@ groot-agent-dev/
     ├── SKILL.md             # 入口：定位/初始化工作区、强制流程、场景、硬约束摘要
     ├── references/
     │   ├── agent-contract.md    # agent.md / SKILL.md / mcp / apis 格式与运行期行为
-    │   ├── config.md            # config.yaml 字段、占位符、环境变量、工作区发现
+    │   ├── config.md            # .groot-agent.yaml 字段、占位符、环境变量、工作区发现
     │   ├── workflow.md          # 命令、部署、gen-skills、校验/冒烟分层、排错、清单
     │   ├── readme-spec.md       # Agent 使用手册固定骨架、必答问题、自检
     │   └── mcp-cookbook.md      # limbs 四种 MCP 模板与新增步骤
     ├── scripts/
-    │   ├── _common.sh           # 定位工作区/技能目录、加载 config.yaml、通用函数
+    │   ├── _common.sh           # 定位工作区/技能目录、加载 .groot-agent.yaml、通用函数
     │   ├── init.sh              # 初始化工作区（询问本地 Groot 路径与 URL）
     │   ├── new-agent.sh         # 创建 Agent 骨架
     │   ├── deploy.sh            # 部署 Agent 与 apis，渲染占位符
@@ -82,7 +82,7 @@ groot-agent-dev/
     │   └── env.sh               # 输出可 eval 的环境变量
     └── templates/
         ├── ga                   # 工作区入口命令（分发到技能 scripts/）
-        ├── config.example.yaml # 通用本机配置模板
+        ├── groot-agent.example.yaml # 通用本机配置模板
         ├── workspace-rules.md   # 工作区规则（写入 AGENTS.md / CLAUDE.md）
         ├── agent.md             # agent.md 骨架
         ├── agent-readme.md      # 使用手册骨架
@@ -92,15 +92,15 @@ groot-agent-dev/
 
 #### 6.2 工作区布局与命令
 
-工作区 = 含 `config.yaml` 的目录（`GAGENTS_WORKSPACE` 可显式指定）：
+工作区 = 含 `.groot-agent.yaml` 的目录（`GAGENTS_WORKSPACE` 可显式指定）：
 
 ```
 <workspace>/
-├── config.yaml             # init 生成：本机配置（git 忽略）
-├── config.example.yaml     # init 生成：可提交的模板（值为空/占位）
+├── .groot-agent.yaml             # init 生成：本机配置（git 忽略）
+├── groot-agent.example.yaml     # init 生成：可提交的模板（值为空/占位）
 ├── ga                       # init 生成：入口命令
 ├── AGENTS.md / CLAUDE.md    # init 生成或追加：带标记的工作区规则片段
-├── .gitignore               # init 追加：config.yaml 等条目（幂等）
+├── .gitignore               # init 追加：.groot-agent.yaml 等条目（幂等）
 ├── apis/<api-name>.json     # 全局 api-proxy 定义（用 api-proxy 时才建）
 ├── <agent>/                 # new 生成：目录名即 Agent 名，一级目录含 agent.md 即 Agent
 │   ├── agent.md
@@ -110,7 +110,7 @@ groot-agent-dev/
 └── docs/superpowers/{specs,plans}/   # 写设计文档/计划时创建
 ```
 
-**首次使用流程**（`SKILL.md` 第一步）：从当前目录向上查找 `config.yaml`（或 `GAGENTS_WORKSPACE` 指定）；找不到时向用户确认本地 Groot 配置，在 `cwd` 运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ... --limbs-bin ... --api-dir ... --cmd-allowed-dirs ...`，由 `init.sh` 写出上表五个文件（`config.yaml`、`config.example.yaml`、`ga`、`AGENTS.md`/`CLAUDE.md` 规则片段、`.gitignore` 条目）；已有 `config.yaml` 时不重复初始化，覆盖需 `--force`，重复追加规则与 `.gitignore` 必须幂等且保留原文件内容。`init.sh` 不改 Groot 目录，不创建 Agent 目录（Agent 由 `./ga new <agent>` 创建）。
+**首次使用流程**（`SKILL.md` 第一步）：从当前目录向上查找 `.groot-agent.yaml`（或 `GAGENTS_WORKSPACE` 指定）；找不到时向用户确认本地 Groot 配置，在 `cwd` 运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ... --limbs-bin ... --api-dir ... --cmd-allowed-dirs ...`，由 `init.sh` 写出上表五个文件（`.groot-agent.yaml`、`groot-agent.example.yaml`、`ga`、`AGENTS.md`/`CLAUDE.md` 规则片段、`.gitignore` 条目）；已有 `.groot-agent.yaml` 时不重复初始化，覆盖需 `--force`，重复追加规则与 `.gitignore` 必须幂等且保留原文件内容。`init.sh` 不改 Groot 目录，不创建 Agent 目录（Agent 由 `./ga new <agent>` 创建）。
 
 命令：`./ga new <agent>`、`./ga deploy [--dry-run] [agent...] [apis]`、`./ga gen-skills <agent> [api...]`、`./ga check [agent...]`、`./ga smoke [agent]`、`./ga remove <agent> [--yes]`、`./ga env`。
 
@@ -118,7 +118,7 @@ groot-agent-dev/
 
 #### 6.3 配置（本地 Groot 路径与访问 URL）
 
-`init.sh` 向用户确认本地 Groot 的三项核心配置并写入工作区 `config.yaml`（git 忽略），与 `groot-plugin-dev` 的初始化体验一致：
+`init.sh` 向用户确认本地 Groot 的三项核心配置并写入工作区 `.groot-agent.yaml`（git 忽略），与 `groot-plugin-dev` 的初始化体验一致：
 
 | 变量 | 含义 | 初始化默认 |
 |------|------|-----------|
@@ -126,7 +126,7 @@ groot-agent-dev/
 | `GROOT_URL` | 本地 Groot 访问地址（部署后核对 `/web/health`、冒烟对话、手册示例都用它） | `http://localhost:8080` |
 | `GROOT_API_KEY` | 调 `/chat/completions`、`/models` 的 Key（Web 界面创建） | 空 |
 
-其余通用变量：`LIMBS_BIN`（limbs 可执行文件绝对路径）、`API_DIR`（api-proxy 配置目录，默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（cmd-exec 白名单，设置时必须位于工作区内）。模板只含这些通用项；任意新增 `__VAR__` 只需在 `config.yaml` 加同名变量，不改脚本。
+其余通用变量：`LIMBS_BIN`（limbs 可执行文件绝对路径）、`API_DIR`（api-proxy 配置目录，默认 `$GROOT_HOME/api`）、`CMD_ALLOWED_DIRS`（cmd-exec 白名单，设置时必须位于工作区内）。模板只含这些通用项；任意新增 `__VAR__` 只需在 `.groot-agent.yaml` 加同名变量，不改脚本。
 
 本地发布与测试流程（写进 `references/workflow.md` 与 `SKILL.md`）：`./ga env` 导出 `GROOT_HOME`、`GROOT_URL`、`GROOT_API_KEY` → `./ga deploy <agent> [apis]` 发布到本地 Groot → 提醒用户重启 Groot → `./ga smoke <agent>` 用本地 URL 做健康/API/Web 三层验证 → 需要真实对话时用 `$GROOT_URL/chat/completions`。
 

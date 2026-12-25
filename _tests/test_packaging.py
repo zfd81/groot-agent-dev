@@ -23,7 +23,7 @@ def test_skill_md_frontmatter_and_key_content() -> None:
         "superpowers:test-driven-development",
         "init.sh",
         "./ga",
-        "config.yaml",
+        ".groot-agent.yaml",
         "GROOT_HOME",
         "GROOT_URL",
         "README.md",
@@ -68,7 +68,7 @@ def test_scripts_present_and_executable() -> None:
 def test_templates_present() -> None:
     expected = [
         "ga",
-        "config.example.yaml",
+        "groot-agent.example.yaml",
         "workspace-rules.md",
         "agent.md",
         "agent-readme.md",
@@ -82,8 +82,8 @@ def test_templates_present() -> None:
     ]
     for name in expected:
         assert (TEMPLATES_DIR / name).is_file(), name
-    assert "GROOT_HOME" in (TEMPLATES_DIR / "config.example.yaml").read_text(encoding="utf-8")
-    assert "GROOT_URL" in (TEMPLATES_DIR / "config.example.yaml").read_text(encoding="utf-8")
+    assert "GROOT_HOME" in (TEMPLATES_DIR / "groot-agent.example.yaml").read_text(encoding="utf-8")
+    assert "GROOT_URL" in (TEMPLATES_DIR / "groot-agent.example.yaml").read_text(encoding="utf-8")
     import json
 
     api_proxy = json.loads((TEMPLATES_DIR / "mcp-api-proxy.json").read_text(encoding="utf-8"))

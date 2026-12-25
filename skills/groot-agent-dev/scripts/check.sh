@@ -93,9 +93,9 @@ check_placeholders() {
     while [[ "$rest" =~ __([A-Z][A-Z0-9_]*)__ ]]; do
       var="${BASH_REMATCH[1]}"
       if ! value="$(config_get "$var")"; then
-        fail "$label: 未定义的配置变量 ${var}（请在 config.yaml 补上）"
+        fail "$label: 未定义的配置变量 ${var}（请在 .groot-agent.yaml 补上）"
       elif [ -z "$value" ]; then
-        fail "$label: 配置变量为空 ${var}（请在 config.yaml 填写）"
+        fail "$label: 配置变量为空 ${var}（请在 .groot-agent.yaml 填写）"
       fi
       rest="${rest//"${BASH_REMATCH[0]}"/}"
     done

@@ -66,7 +66,7 @@ description: "一句话写清什么时候必须使用本 Skill"  # 常驻模型�
 - `isActive` **必须显式写 `true`**；省略或 `false` 时不会连接、不出现在健康检查中。
 - `type` 只支持 `stdio`、`sse`、`streamable_http`。
 - `stdio`：`command` 对机器相关可执行文件写 `__VAR__` 占位符（部署时渲染为绝对路径，自定义
-  MCP 用如 `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`；变量在 `config.yaml` 加同名键）；
+  MCP 用如 `__MY_MCP_BIN__`，limbs 用 `__LIMBS_BIN__`；变量在 `.groot-agent.yaml` 加同名键）；
   标准系统命令可直接写绝对路径（如 `/bin/sh`，由 `args` 里的占位符传入实际参数）；也可写 PATH
   中的命令名。不能写 `~` 或相对路径。Groot 不对 `command` 做环境变量展开。`args`、`env` 的
   值支持 `${VAR}` 环境变量展开。

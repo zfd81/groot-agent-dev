@@ -1,5 +1,5 @@
-# 被其它脚本 source，不直接执行：定位技能目录与工作区并加载 config.yaml。
-# 工作区 = 包含 config.yaml 的目录；GAGENTS_WORKSPACE 可显式指定，否则从 $PWD 向上查找。
+# 被其它脚本 source，不直接执行：定位技能目录与工作区并加载 .groot-agent.yaml。
+# 工作区 = 包含 .groot-agent.yaml 的目录；GAGENTS_WORKSPACE 可显式指定，否则从 $PWD 向上查找。
 # 配置只支持扁平 YAML（顶层 KEY: value），不引入 yq/PyYAML。
 shopt -u patsub_replacement 2>/dev/null || true
 
@@ -10,12 +10,12 @@ templates_dir="$skill_dir/templates"
 _find_workspace() {
   local dir
   if [ -n "${GAGENTS_WORKSPACE:-}" ]; then
-    if [ -d "$GAGENTS_WORKSPACE" ] && [ -f "$GAGENTS_WORKSPACE/config.yaml" ]; then
+    if [ -d "$GAGENTS_WORKSPACE" ] && [ -f "$GAGENTS_WORKSPACE/.groot-agent.yaml" ]; then
       (cd "$GAGENTS_WORKSPACE" && pwd -P)
       return 0
     fi
     if [ -d "$GAGENTS_WORKSPACE" ]; then
-      echo "错误: GAGENTS_WORKSPACE 不是工作区（目录里缺少 config.yaml）: $GAGENTS_WORKSPACE" >&2
+      echo "错误: GAGENTS_WORKSPACE 不是工作区（目录里缺少 .groot-agent.yaml）: $GAGENTS_WORKSPACE" >&2
     else
       echo "错误: GAGENTS_WORKSPACE 指向的目录不存在: $GAGENTS_WORKSPACE" >&2
     fi
@@ -23,7 +23,7 @@ _find_workspace() {
   fi
   dir="$(pwd -P)"
   while :; do
-    if [ -f "$dir/config.yaml" ]; then
+    if [ -f "$dir/.groot-agent.yaml" ]; then
       printf '%s\n' "$dir"
       return 0
     fi
@@ -32,12 +32,12 @@ _find_workspace() {
     fi
     dir="$(dirname "$dir")"
   done
-  echo "错误: 当前目录不在 Groot Agent 工作区（向上找不到 config.yaml）；先在目标目录运行 bash <技能目录>/scripts/init.sh 初始化工作区，或设置 GAGENTS_WORKSPACE" >&2
+  echo "错误: 当前目录不在 Groot Agent 工作区（向上找不到 .groot-agent.yaml）；先在目标目录运行 bash <技能目录>/scripts/init.sh 初始化工作区，或设置 GAGENTS_WORKSPACE" >&2
   return 1
 }
 
 workspace_root="$(_find_workspace)" || exit 1
-config_file="$workspace_root/config.yaml"
+config_file="$workspace_root/.groot-agent.yaml"
 
 # config_get KEY：输出配置值；未找到时返回 1。支持 ~ / ${HOME} / $HOME 展开与去引号、行内注释。
 config_get() {
@@ -142,10 +142,10 @@ preflight_files() {
       while [[ "$rest" =~ __([A-Z][A-Z0-9_]*)__ ]]; do
         var="${BASH_REMATCH[1]}"
         if ! value="$(config_get "$var")"; then
-          echo "未定义的配置变量: ${var}（出现在 ${f}；请在 config.yaml 中补上）" >&2
+          echo "未定义的配置变量: ${var}（出现在 ${f}；请在 .groot-agent.yaml 中补上）" >&2
           failed=1
         elif [ -z "$value" ]; then
-          echo "配置变量为空: ${var}（出现在 ${f}；请在 config.yaml 中填写）" >&2
+          echo "配置变量为空: ${var}（出现在 ${f}；请在 .groot-agent.yaml 中填写）" >&2
           failed=1
         fi
         rest="${rest//"${BASH_REMATCH[0]}"/}"
@@ -155,7 +155,7 @@ preflight_files() {
   return "$failed"
 }
 
-# render_file FILE：把 FILE 中的 __VAR__ 替换为 config.yaml 同名变量值（原地写回，保留 ${VAR} 与 $${VAR}）。
+# render_file FILE：把 FILE 中的 __VAR__ 替换为 .groot-agent.yaml 同名变量值（原地写回，保留 ${VAR} 与 $${VAR}）。
 render_file() {
   local f="$1" line rest var value placeholder new tmp mode
   [ -f "$f" ] || return 0
@@ -168,12 +168,12 @@ render_file() {
       var="${BASH_REMATCH[1]}"
       if ! value="$(config_get "$var")"; then
         rm -f "$tmp"
-        echo "未定义的配置变量: ${var}（出现在 ${f}；请在 config.yaml 中补上）" >&2
+        echo "未定义的配置变量: ${var}（出现在 ${f}；请在 .groot-agent.yaml 中补上）" >&2
         return 1
       fi
       if [ -z "$value" ]; then
         rm -f "$tmp"
-        echo "配置变量为空: ${var}（出现在 ${f}；请在 config.yaml 中填写）" >&2
+        echo "配置变量为空: ${var}（出现在 ${f}；请在 .groot-agent.yaml 中填写）" >&2
         return 1
       fi
       new="${rest//"$placeholder"/$value}"

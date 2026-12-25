@@ -12,7 +12,7 @@
 | `./ga remove <agent> [--yes]` | `remove-agent.sh` | 删除 Agent（默认只打印，`--yes` 执行） |
 | `./ga env` | `env.sh` | 输出可 eval 的环境变量 |
 
-`./ga` 只做分发；脚本位于技能目录 `scripts/`。工作区由 `config.yaml` 标识（向上查找，或
+`./ga` 只做分发；脚本位于技能目录 `scripts/`。工作区由 `.groot-agent.yaml` 标识（向上查找，或
 `GAGENTS_WORKSPACE` 指定）。
 
 ## Superpowers 强制流程
@@ -26,15 +26,15 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 
 用户首次在某目录使用技能时：
 
-1. 向上找 `config.yaml`；找到则直接读取。
+1. 向上找 `.groot-agent.yaml`；找到则直接读取。
 2. 找不到时向用户确认：`GROOT_HOME`（默认 `~/.groot`）、`GROOT_URL`（默认
    `http://localhost:8080`）、`GROOT_API_KEY`（可空，Web 界面创建）。
 3. 在当前目录运行 `bash <技能目录>/scripts/init.sh --groot-home ... --url ... --api-key ...`，
-   写出 `config.yaml`（唯一本机配置，字段参考技能目录 `templates/config.example.yaml`）、`ga`、
-   `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `config.yaml` 时保留原配置，只补齐
+   写出 `.groot-agent.yaml`（唯一本机配置，字段参考技能目录 `templates/groot-agent.example.yaml`）、`ga`、
+   `AGENTS.md`/`CLAUDE.md` 规则片段与 `.gitignore` 条目。已有 `.groot-agent.yaml` 时保留原配置，只补齐
    `ga`、规则与 `.gitignore`（可用于接入已有工作区；覆盖配置需 `--force`）。
-   `config.yaml` 只含核心字段；**MCP/资产变量不预置、无固定清单**：写资产时每出现一个
-   `__VAR__` 占位符，就在 `config.yaml` 追加同名 `KEY: VALUE`（变量名与取值由该 MCP/资产决定）。
+   `.groot-agent.yaml` 只含核心字段；**MCP/资产变量不预置、无固定清单**：写资产时每出现一个
+   `__VAR__` 占位符，就在 `.groot-agent.yaml` 追加同名 `KEY: VALUE`（变量名与取值由该 MCP/资产决定）。
 4. `init.sh` 不改 `$GROOT_HOME`、不建 Agent 目录、不创建 `apis/`、不自动提交。
 
 ## 2. 创建 Agent
@@ -49,7 +49,7 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 4. 需要 MCP 时按 `mcp-cookbook.md`：通用 MCP 写 `<agent>/mcp/<name>.json`（模板
    `templates/mcp-generic.json`）；远程 MCP 用 `baseUrl` 并加 `headers`（模板
    `templates/mcp-remote.json`）。**由你读 MCP 文档/`--help`/源码判定**哪些值是机器路径/凭证
-   （写成 `__VAR__` 并在 `config.yaml` 加同名变量；凭证也可在 `args`/`env`/`headers` 用 `${ENV}`）
+   （写成 `__VAR__` 并在 `.groot-agent.yaml` 加同名变量；凭证也可在 `args`/`env`/`headers` 用 `${ENV}`）
    、哪些是固定常量（直接写死）；标准系统命令可直接写 `/bin/sh`。用户只给 MCP 位置与文档，
    不需要指认哪里要占位符；判定结果写进设计文档与手册第 4 节。
 5. 可选（仅使用 limbs api-proxy 时）：写 `apis/<name>.json`，`./ga gen-skills <agent> <api_name...>`
@@ -79,7 +79,7 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 
 行为：
 
-- 配置读取 `config.yaml`；`GROOT_HOME` 不存在、`CMD_ALLOWED_DIRS` 不在工作区内则报错退出。
+- 配置读取 `.groot-agent.yaml`；`GROOT_HOME` 不存在、`CMD_ALLOWED_DIRS` 不在工作区内则报错退出。
 - 预检：所选 Agent 的 `agent.md`、`mcp/*.json`、`skills/*/SKILL.md` 以及（指定 `apis` 时）
   `apis/*.json` 里所有 `__VAR__` 必须已定义且非空；失败在写入前中止。
 - 校验完再 rsync 到 `$GROOT_HOME/agents/<agent>/`（`--exclude '/README.md'` 只排除 Agent 根级
@@ -98,7 +98,7 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 
 - 先把 `apis/*.json` 的 `__VAR__` 渲染到临时目录（源文件保持占位符），再调用
   `"$LIMBS_BIN" api-proxy gen-skills --api-dir <tmp> --output-dir <agent>/skills --server-name api-proxy`。
-- 需要 `config.yaml` 的 `LIMBS_BIN` 指向可执行文件；未安装 limbs 时不要走这条路，改用手写 Skill 或通用 MCP。
+- 需要 `.groot-agent.yaml` 的 `LIMBS_BIN` 指向可执行文件；未安装 limbs 时不要走这条路，改用手写 Skill 或通用 MCP。
 - 生成的 `SKILL.md` 带生成标记，不要手改；只给需要的 Agent 生成，避免不相关 API 进入上下文。
 
 ## 6. 校验（`check.sh`）
@@ -121,7 +121,7 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 ```
 
-三层（凭证优先级：环境变量 > `config.yaml`）：
+三层（凭证优先级：环境变量 > `.groot-agent.yaml`）：
 
 1. 健康检查（免认证）：`GET /web/health`；任一 MCP 带 `error` 即失败。
 2. API 层（`GROOT_API_KEY`）：`GET /models`、一次 `POST /chat/completions`（带 `agent_name`）。
@@ -146,7 +146,7 @@ GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 
 | 现象 | 先查什么 |
 |------|----------|
-| 部署报 `未定义的配置变量: X` / `配置变量为空: X` | `config.yaml` 是否漏填该变量（模板是否旧版） |
+| 部署报 `未定义的配置变量: X` / `配置变量为空: X` | `.groot-agent.yaml` 是否漏填该变量（模板是否旧版） |
 | `/web/health` 的 MCP `tools_count: 0` 且带 `error` | 该 MCP 的 `command` 渲染路径是否可执行；若为 limbs api-proxy，再查 `API_DIR` 是否可读、共享目录内其他 API 的凭证变量是否为空 |
 | 部署后改动不生效 | `agent.md`/`mcp/`/`apis/` 是否忘了重启 Groot；`skills/` 无需重启 |
 | `/chat/completions` 返回 401 | `GROOT_API_KEY` 是否有效；请求路径不要加 `/v1` |
@@ -164,8 +164,8 @@ GROOT_API_KEY=<key> GROOT_SESSION=<cookie> ./ga smoke <agent>
 - [ ] `mcp/*.json` 的 `isActive` 显式为 `true`；`command` 用 `__VAR__` 占位符或标准系统命令；
   远程 MCP 有 `baseUrl`；同 Agent 内 `name` 唯一。
 - [ ] 使用 limbs api-proxy 时：`apis/*.json` 的 `${param}` 已在 `parameters` 声明、`required` 与 `default` 不并存、`auth` 用 `$${ENV_VAR}`；改过后重新运行 `gen-skills`，生成的 `SKILL.md` 未被手改。
-- [ ] 资产里每个 `__VAR__` 占位符都在 `config.yaml` 有同名且非空的变量（上限/清单由该 MCP 或资产自己决定，不要求特定的变量名）。
+- [ ] 资产里每个 `__VAR__` 占位符都在 `.groot-agent.yaml` 有同名且非空的变量（上限/清单由该 MCP 或资产自己决定，不要求特定的变量名）。
 - [ ] `./ga check` 通过；README 7 个核心章节齐全、与资产一致、无密钥与机器路径。
 - [ ] `./ga deploy` 成功并已提醒重启 Groot；`./ga smoke` 通过（跳过的层已明确说明）。
-- [ ] 未提交 `config.yaml` 与任何真实密钥（新增变量只需写在本机 `config.yaml` 并在手册第 4 节说明变量名与获取途径）。
+- [ ] 未提交 `.groot-agent.yaml` 与任何真实密钥（新增变量只需写在本机 `.groot-agent.yaml` 并在手册第 4 节说明变量名与获取途径）。
 - [ ] 开发过程按 Superpowers 流程执行（设计 → 计划 → TDD → 验证 → 评审）。

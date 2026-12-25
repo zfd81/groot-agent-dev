@@ -4,7 +4,7 @@
 # 用法：deploy.sh [--dry-run|-n] [agent|apis...]
 #   - 省略元素：部署工作区内全部 Agent（不含 apis）
 #   - 写 apis：额外把 apis/ 同步到 API_DIR 并渲染
-# 机器相关配置来自工作区根 config.yaml（字段参考技能目录 templates/config.example.yaml）。
+# 机器相关配置来自工作区根 .groot-agent.yaml（字段参考技能目录 templates/groot-agent.example.yaml）。
 set -euo pipefail
 
 usage() {
@@ -19,7 +19,7 @@ usage() {
 规则：
   - 一级目录中含 agent.md 的目录 = Agent，目录名即 Agent 名
   - Agent 根级 README.md 是仓库侧文档，不部署；skills 下的 README.md 保留
-  - 占位符 __VAR__ 取 config.yaml 同名变量，未定义或为空时在预检阶段中止
+  - 占位符 __VAR__ 取 .groot-agent.yaml 同名变量，未定义或为空时在预检阶段中止
   - 增量覆盖、不删除目标目录中多出来的文件
 USAGE
 }
@@ -44,7 +44,7 @@ if ! command -v rsync >/dev/null 2>&1; then
   exit 1
 fi
 if [ -z "$GROOT_HOME" ] || [ ! -d "$GROOT_HOME" ]; then
-  echo "错误: Groot 工作目录不存在: ${GROOT_HOME}（检查 config.yaml 的 GROOT_HOME）" >&2
+  echo "错误: Groot 工作目录不存在: ${GROOT_HOME}（检查 .groot-agent.yaml 的 GROOT_HOME）" >&2
   exit 1
 fi
 if [ -n "$LIMBS_BIN" ] && [ ! -x "$LIMBS_BIN" ]; then
@@ -181,7 +181,7 @@ fi
 
 if [ "${#preflight_srcs[@]}" -gt 0 ]; then
   if ! preflight_files "${preflight_srcs[@]}"; then
-    echo "部署已中止：先补齐 config.yaml" >&2
+    echo "部署已中止：先补齐 .groot-agent.yaml" >&2
     exit 1
   fi
 fi

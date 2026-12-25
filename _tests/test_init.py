@@ -8,7 +8,7 @@ from pathlib import Path
 from conftest import run_script
 
 GITIGNORE_ENTRIES = [
-    "config.yaml",
+    ".groot-agent.yaml",
     "__pycache__/",
     "*.py[cod]",
     ".pytest_cache/",
@@ -35,14 +35,14 @@ def _init(ws: Path, fake_groot: dict[str, Path], *extra: str):
 def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> None:
     result = _init(ws, fake_groot)
     assert result.returncode == 0, result.stderr
-    config = (ws / "config.yaml").read_text(encoding="utf-8")
+    config = (ws / ".groot-agent.yaml").read_text(encoding="utf-8")
     assert f"GROOT_HOME: {fake_groot['groot_home']}" in config
     assert "GROOT_URL: http://localhost:9999" in config
     assert 'GROOT_API_KEY: "test-key"' in config
     for key in ("LIMBS_BIN", "API_DIR", "CMD_ALLOWED_DIRS"):
         assert key not in config, key
     assert "__VAR__" in config
-    assert not (ws / "config.example.yaml").exists()
+    assert not (ws / "groot-agent.example.yaml").exists()
     ga = ws / "ga"
     assert ga.is_file()
     assert os.access(ga, os.X_OK)
@@ -60,25 +60,25 @@ def test_init_creates_workspace_files(ws: Path, fake_groot: dict[str, Path]) -> 
 
 def test_init_existing_config_preserved_until_force(ws: Path, fake_groot: dict[str, Path]) -> None:
     assert _init(ws, fake_groot).returncode == 0
-    before = (ws / "config.yaml").read_text(encoding="utf-8")
+    before = (ws / ".groot-agent.yaml").read_text(encoding="utf-8")
     result = _init(ws, fake_groot, "--url", "http://localhost:1234")
     assert result.returncode == 0, result.stderr
-    assert "config.yaml" in result.stdout
-    assert (ws / "config.yaml").read_text(encoding="utf-8") == before
+    assert ".groot-agent.yaml" in result.stdout
+    assert (ws / ".groot-agent.yaml").read_text(encoding="utf-8") == before
     forced = _init(ws, fake_groot, "--url", "http://localhost:1234", "--force")
     assert forced.returncode == 0, forced.stderr
-    assert "GROOT_URL: http://localhost:1234" in (ws / "config.yaml").read_text(encoding="utf-8")
+    assert "GROOT_URL: http://localhost:1234" in (ws / ".groot-agent.yaml").read_text(encoding="utf-8")
 
 
 def test_init_attaches_existing_workspace_and_adds_ga(ws: Path, fake_groot: dict[str, Path]) -> None:
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\nGROOT_URL: http://localhost:7777\n",
         encoding="utf-8",
     )
     (ws / "CLAUDE.md").write_text("# 项目规则\n\n已有内容\n", encoding="utf-8")
     result = _init(ws, fake_groot)
     assert result.returncode == 0, result.stderr
-    assert "GROOT_URL: http://localhost:7777" in (ws / "config.yaml").read_text(encoding="utf-8")
+    assert "GROOT_URL: http://localhost:7777" in (ws / ".groot-agent.yaml").read_text(encoding="utf-8")
     assert (ws / "ga").is_file() and os.access(ws / "ga", os.X_OK)
     claude = (ws / "CLAUDE.md").read_text(encoding="utf-8")
     assert claude.startswith("# 项目规则\n\n已有内容\n")
@@ -98,7 +98,7 @@ def test_init_preserves_existing_rules_and_gitignore(ws: Path, fake_groot: dict[
     assert _init(ws, fake_groot, "--force").returncode == 0
     claude = (ws / "CLAUDE.md").read_text(encoding="utf-8")
     assert claude.count("<!-- groot-agent-dev:start -->") == 1
-    assert (ws / ".gitignore").read_text(encoding="utf-8").count("config.yaml\n") == 1
+    assert (ws / ".gitignore").read_text(encoding="utf-8").count(".groot-agent.yaml\n") == 1
 
 
 def test_init_rejects_unknown_option(ws: Path) -> None:
@@ -125,7 +125,7 @@ def test_init_config_has_no_preset_mcp_variables(ws: Path, fake_groot: dict[str,
         cwd=ws,
     )
     assert result.returncode == 0, result.stderr
-    config = (ws / "config.yaml").read_text(encoding="utf-8")
+    config = (ws / ".groot-agent.yaml").read_text(encoding="utf-8")
     active = "\n".join(
         line for line in config.splitlines()
         if line.strip() and not line.lstrip().startswith("#")

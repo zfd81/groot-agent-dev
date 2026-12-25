@@ -10,10 +10,10 @@
   `^[A-Za-z][A-Za-z0-9_-]{0,30}$`，不能叫 `groot` 或 `apis`。
 - MCP 配置写 `<agent>/mcp/<name>.json`：`isActive` 显式为 `true`，`command` 用 `__VAR__`
   占位符或标准系统命令（如 `/bin/sh`）；远程 MCP 写 `baseUrl`；占位符对应的变量（如自定义的
-  `MY_MCP_BIN`）加到本机 `config.yaml`。
+  `MY_MCP_BIN`）加到本机 `.groot-agent.yaml`。
 - 仅当使用 limbs 的 api-proxy 时：API 定义放 `apis/<name>.json`，用
   `./ga gen-skills <agent> [api...]` 生成 Skill，生成物不得手改。
-- 机器路径只写 `__UPPER_SNAKE__` 占位符，变量放本机 `config.yaml`（git 忽略）；
+- 机器路径只写 `__UPPER_SNAKE__` 占位符，变量放本机 `.groot-agent.yaml`（git 忽略）；
   任何密钥、令牌不得写进仓库文件、手册或日志。
 - 每个 Agent 目录必须有 `README.md` 使用手册（仓库侧文档，不随部署发布）。
 - 部署后 `agent.md`、`mcp/`、`apis/` 需重启 Groot 生效；`skills/` 下一次请求即生效。

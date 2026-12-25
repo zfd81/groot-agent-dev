@@ -9,7 +9,7 @@ from conftest import run_script
 
 
 def _setup_ws(ws: Path, fake_groot: dict[str, Path], extra: str = "") -> None:
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "test-key"\n'
@@ -168,7 +168,7 @@ def test_deploy_dry_run_writes_nothing(ws, fake_groot):
 
 def test_deploy_rejects_cmd_allowed_dirs_outside_workspace(ws, fake_groot):
     _setup_ws(ws, fake_groot)
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         f"API_DIR: {fake_groot['api_dir']}\n"
@@ -191,7 +191,7 @@ def test_deploy_unknown_target_errors(ws, fake_groot):
 
 
 def test_deploy_missing_groot_home_errors(ws, fake_groot):
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         "GROOT_HOME: /nonexistent/groot-home\n"
         "GROOT_URL: http://localhost:8080\n",
         encoding="utf-8",
@@ -226,7 +226,7 @@ def test_deploy_rejects_cmd_allowed_dirs_dotdot_and_symlink(ws, fake_groot):
         "GROOT_URL: http://localhost:8080\n"
         f"API_DIR: {fake_groot['api_dir']}\n"
     )
-    (ws / "config.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {ws}/../outside\n", encoding="utf-8")
+    (ws / ".groot-agent.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {ws}/../outside\n", encoding="utf-8")
     result = _deploy(ws, "demo-agent")
     assert result.returncode != 0
     assert "CMD_ALLOWED_DIRS" in result.stderr
@@ -234,7 +234,7 @@ def test_deploy_rejects_cmd_allowed_dirs_dotdot_and_symlink(ws, fake_groot):
 
     link = ws / "link"
     os.symlink(outside, link)
-    (ws / "config.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {link}\n", encoding="utf-8")
+    (ws / ".groot-agent.yaml").write_text(base + f"CMD_ALLOWED_DIRS: {link}\n", encoding="utf-8")
     result = _deploy(ws, "demo-agent")
     assert result.returncode != 0
     assert "CMD_ALLOWED_DIRS" in result.stderr
@@ -301,7 +301,7 @@ def test_deploy_warns_stale_target_files(ws, fake_groot):
 def test_deploy_accepts_relative_cmd_allowed_dirs(ws, fake_groot):
     _setup_ws(ws, fake_groot)
     (ws / "docs").mkdir()
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "test-key"\n'
@@ -316,7 +316,7 @@ def test_deploy_accepts_relative_cmd_allowed_dirs(ws, fake_groot):
 
 
 def test_deploy_apis_defaults_api_dir_when_unset(ws, fake_groot):
-    (ws / "config.yaml").write_text(
+    (ws / ".groot-agent.yaml").write_text(
         f"GROOT_HOME: {fake_groot['groot_home']}\n"
         "GROOT_URL: http://localhost:8080\n"
         'GROOT_API_KEY: "test-key"\n'

@@ -6,7 +6,7 @@ Groot Agent 开发技能（标准 Agent Skill）。核心是
 agent 都可以使用。安装后即可在**任意工程目录**中用自然语言让 AI 配合 Superpowers 完成 Groot
 Agent 的创建、修改、调试、测试、发布、删除，并维护 Agent 使用手册。
 
-技能不依赖任何具体工程里的 Agent、MCP、API 或脚本；工作区由本机 `config.yaml` 标识。
+技能不依赖任何具体工程里的 Agent、MCP、API 或脚本；工作区由本机 `.groot-agent.yaml` 标识。
 
 ## 前置条件
 
@@ -38,7 +38,7 @@ ln -s "$PWD/groot-agent-dev/skills/groot-agent-dev" ~/.agents/skills/groot-agent
 ```
 
 技能目录自包含：`SKILL.md`、`scripts/`、`references/`、`templates/`。升级用
-`npx skills update groot-agent-dev` 或重新复制/更新软链；工作区文件（`config.yaml`、`./ga`、
+`npx skills update groot-agent-dev` 或重新复制/更新软链；工作区文件（`.groot-agent.yaml`、`./ga`、
 Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent-dev` 或删除技能目录。
 
 ## 首次使用
@@ -49,15 +49,15 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 
 首次使用技能会定位或初始化工作区：确认本地 Groot 的 `GROOT_HOME`（默认 `~/.groot`）、
 `GROOT_URL`（默认 `http://localhost:8080`）、`GROOT_API_KEY`。其他变量不预置、没有固定清单：
-资产里每出现一个 `__VAR__` 占位符，就在本机 `config.yaml` 追加同名 `KEY: VALUE`（变量名与取值
+资产里每出现一个 `__VAR__` 占位符，就在本机 `.groot-agent.yaml` 追加同名 `KEY: VALUE`（变量名与取值
 由该 MCP/资产决定）。然后 `init.sh` 生成：
 
 | 文件 | 说明 |
 |------|------|
-| `config.yaml` | 唯一的本机配置（git 忽略）：本地 Groot 路径、访问 URL、Key 等 |
+| `.groot-agent.yaml` | 唯一的本机配置（git 忽略）：本地 Groot 路径、访问 URL、Key 等 |
 | `ga` | 工作区入口命令，转发到技能目录 `scripts/` |
 | `AGENTS.md`、`CLAUDE.md` | 带标记的工作区规则片段（已有文件保留原文并追加） |
-| `.gitignore` | 追加 `config.yaml` 等条目（幂等） |
+| `.gitignore` | 追加 `.groot-agent.yaml` 等条目（幂等） |
 
 之后 AI 按 Superpowers 流程与你讨论设计、写计划、建骨架、实现、校验、部署，并提醒你重启 Groot。
 
@@ -65,7 +65,7 @@ Agent 目录、`apis/`）不受影响。卸载用 `npx skills remove groot-agent
 
 ```text
 <工程目录>/
-├── config.yaml               # 本机配置（git 忽略）
+├── .groot-agent.yaml               # 本机配置（git 忽略）
 ├── ga                         # 入口命令
 ├── AGENTS.md / CLAUDE.md      # 工作区规则片段
 ├── apis/<api-name>.json       # 可选：limbs api-proxy 的全局 API 定义（仅用 limbs 时）
@@ -100,7 +100,7 @@ AI 会自动替你运行这些命令；用户只需在对话中提需求，并�
 skills/groot-agent-dev/
 ├── SKILL.md                   # 技能入口：工作区定位/初始化、Superpowers 流程、场景与约束
 ├── references/
-│   ├── config.md              # config.yaml、占位符、环境变量、init 生成文件
+│   ├── config.md              # .groot-agent.yaml、占位符、环境变量、init 生成文件
 │   ├── agent-contract.md      # agent.md / SKILL.md / mcp / apis 格式与运行期行为
 │   ├── workflow.md            # 命令、部署、gen-skills、校验、冒烟、排错、清单
 │   ├── readme-spec.md         # Agent 使用手册规范（7 个核心章节、写作规则、自检）
