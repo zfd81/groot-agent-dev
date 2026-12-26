@@ -110,6 +110,20 @@ def test_readme_install_and_layout() -> None:
         assert needle in text, needle
 
 
+def test_skill_forbids_delegation_mechanics_in_agent_body() -> None:
+    files = [
+        SKILL_DIR / "SKILL.md",
+        SKILL_DIR / "references" / "agent-contract.md",
+        SKILL_DIR / "references" / "workflow.md",
+        TEMPLATES_DIR / "workspace-rules.md",
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        assert "call_agent" in text, path
+        assert "agent_name" in text, path
+        assert "委派" in text, path
+
+
 def test_skill_has_no_project_specific_traces_or_secrets() -> None:
     forbidden = [
         "/Users/",

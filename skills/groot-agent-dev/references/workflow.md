@@ -42,10 +42,14 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 1. `brainstorming`：定边界（解决什么、不解决什么、输入输出形态；只是某条流程优先做成 Skill）；
    选工具（知识/流程用 Skill；需要外部能力时用自定义 MCP（通用 `mcp/*.json`），可选地使用
    limbs 的 `api-proxy` 代理固定 HTTP 接口；能用现有工具组合解决的不新增 MCP）；
-   定是否拆分多 Agent 与委派范围。**不用外部 MCP 的 Agent 不需要安装 limbs。**
+   定是否拆分多 Agent 与委派范围（委派范围只写进 `agent.md` frontmatter 的 `agents`）。
+   **不用外部 MCP 的 Agent 不需要安装 limbs。**
 2. `writing-plans`：拆设计文档、骨架、实现、校验、部署、冒烟、手册步骤。设计文档写
    `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`，计划写 `docs/superpowers/plans/`。
 3. `./ga new <agent>` 建骨架；按 `agent-contract.md` 写 `agent.md`、`skills/<name>/SKILL.md`。
+   委派只在 `agent.md` frontmatter 的 `agents` 声明；正文**不要**写 `call_agent`、`agent_name`/`task`
+   参数、可委派名单、调用步骤或「委派要求」——Groot 会在有可委派对象时自动挂载工具并追加委派
+   说明，重复写会诱导模型输出错误内容。正文只写业务路由与结果整合规则。
 4. 需要 MCP 时按 `mcp-cookbook.md`：通用 MCP 写 `<agent>/mcp/<name>.json`（模板
    `templates/mcp-generic.json`）；远程 MCP 用 `baseUrl` 并加 `headers`（模板
    `templates/mcp-remote.json`）。**由你读 MCP 文档/`--help`/源码判定**哪些值是机器路径/凭证
@@ -65,6 +69,8 @@ verification-before-completion → 更新手册 → requesting-code-review。子
 
 - 先读该 Agent 的 `README.md` 与相关资产；在 `docs/superpowers/specs/` 写/更新设计文档再动文件。
 - 改 `agent.md` 或 `mcp/` → 部署后需重启 Groot；改 `skills/` → 下一次请求即生效。
+- 若 `agent.md` 正文写了委派调用机制（`call_agent`、`agent_name`、`task`、可委派名单或「委派
+  要求」段落），删掉这些内容，只保留 frontmatter 的 `agents` 与必要的业务路由/结果整合规则。
 - 改 `apis/*.json`（仅 limbs api-proxy）→ `./ga gen-skills <agent> <api_name...>` 重新生成 →
   `./ga deploy <agent> apis` → 重启 Groot。API 改名后手工删除旧 Skill 目录。
 - 改动涉及的 README 章节同步更新；手册与实际资产不一致按缺陷处理。

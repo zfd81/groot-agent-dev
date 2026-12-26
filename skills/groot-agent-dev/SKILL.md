@@ -77,7 +77,8 @@ agent 按其 skills/plugins 机制），不要绕过流程。
    流程优先做成 Skill；需要外部工具时用自定义 MCP（通用 `mcp/*.json`）；可选地使用 limbs 的
    api-proxy 代理固定 HTTP 接口；能用现有工具组合解决的不新增 MCP；不用外部 MCP 就不需要装
    limbs），写设计文档与 `writing-plans` 计划；`./ga new <agent>` 建骨架（`agent.md`、
-   `README.md`、`mcp/`、`skills/`）；写 `agent.md`、`skills/<name>/SKILL.md`；需要 MCP 时按
+   `README.md`、`mcp/`、`skills/`）；写 `agent.md`、`skills/<name>/SKILL.md`（委派只在 `agent.md`
+   frontmatter 的 `agents` 声明，正文不写调用方式或「委派要求」）；需要 MCP 时按
    `mcp-cookbook.md` 写 `<agent>/mcp/<name>.json`（`command` 用 `__VAR__` 占位符，如自定义
    `__MY_MCP_BIN__`；标准系统命令可直接写绝对路径如 `/bin/sh`；远程 MCP 用 `baseUrl`）；仅使用 limbs api-proxy 时再写
    `apis/<name>.json` 并 `./ga gen-skills <agent> <api_name...>`；`./ga check <agent>`；按
@@ -127,6 +128,8 @@ agent 按其 skills/plugins 机制），不要绕过流程。
 - **命名**：Agent 名 = 目录名，`^[A-Za-z][A-Za-z0-9_-]{0,30}$`，不能叫 `groot` 或 `apis`；
   Skill 目录名与 `SKILL.md` frontmatter `name` 一致且匹配 `^[A-Za-z][A-Za-z0-9_-]{0,63}$`。
 - **资产格式**：非 `groot` 的 `agent.md` 必须有非空 `description`；`agents` 不列自身/`groot`；
+  **委派只在 `agents` 声明，正文不写 `call_agent`、`agent_name`/`task`、可委派名单或「委派要求」**
+  （Groot 会自动挂载工具并追加委派说明，重复写会导致返回内容错误；`agents: []` 时正文不提委派）；
   `mcp/*.json` 的 `isActive` 必须显式 `true`、`type` 只支持 `stdio`/`sse`/`streamable_http`、
   stdio 的 `command` 用 `__VAR__` 占位符（如 `__MY_MCP_BIN__`）或标准系统命令（如 `/bin/sh`），
   远程类型写 `baseUrl`；使用 limbs api-proxy 时
