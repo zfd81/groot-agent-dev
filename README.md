@@ -77,6 +77,10 @@ npx skills update
   `./ga deploy`。
 - 如果升级后技能目录位置变了（或用了非常规安装目录），重新运行一次 `init.sh`（会保留已有
   `.groot-agent.yaml`，只补齐 `./ga` 与规则）或设置 `GROOT_AGENT_DEV_SKILL`。
+- 已有工作区的 `AGENTS.md`/`CLAUDE.md` 规则块**不会**随升级自动刷新（`init.sh` 只在文件没有标记块
+  时追加）；如需同步最新规则，删除旧的 `<!-- groot-agent-dev:start -->` 到
+  `<!-- groot-agent-dev:end -->` 之间内容后重跑 `init.sh`，或按技能目录
+  `templates/workspace-rules.md` 手工更新（保留块外原文）。
 
 ### 卸载
 
@@ -125,6 +129,8 @@ npx skills remove groot-agent-dev             # 或直接删除技能目录 / �
 1. **澄清与设计**：用 `brainstorming` 明确边界与工具选型；设计文档写入 `docs/superpowers/specs/`。
 2. **写计划**：用 `writing-plans` 把实现、校验、部署、手册步骤写入 `docs/superpowers/plans/`。
 3. **创建/修改资产**：`./ga new` 建骨架，写 `agent.md`、`skills/`、`mcp/`、`apis/`（按需）与 `README.md`。
+   需要引用其他 Agent 时只在 `agent.md` frontmatter 的 `agents` 列出可委派 Agent（不需要委派时写
+   `agents: []`，不要省略该键）；正文不写调用方式、委派名单或「委派要求」。
 4. **校验与测试**：`./ga check` 静态校验；需要脚本/校验器时按 TDD 开发；改 UI/API 后回归。
 5. **部署与验证**：`./ga deploy`，在你确认后重启 Groot，`./ga smoke` 并做真实对话。
 6. **同步手册**：每次改动 Agent 资产、MCP、API、配置变量或部署方式，都同步更新 `<agent>/README.md`。

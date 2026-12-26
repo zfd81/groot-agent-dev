@@ -1,5 +1,6 @@
 ---
 description: TODO 一句话说明 @AGENT_NAME@ 的用途（会出现在其他 Agent 的委派清单里，模型据此选择）
+# 委派只在 agents 声明：填 [agent-a, agent-b]；不需要委派时保持 []，不要删掉本行；正文禁止写委派内容
 agents: []
 ---
 

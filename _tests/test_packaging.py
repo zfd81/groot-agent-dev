@@ -119,9 +119,19 @@ def test_skill_forbids_delegation_mechanics_in_agent_body() -> None:
     ]
     for path in files:
         text = path.read_text(encoding="utf-8")
-        assert "call_agent" in text, path
-        assert "agent_name" in text, path
-        assert "委派" in text, path
+        assert "正文禁止写委派内容" in text, path
+    contract = (SKILL_DIR / "references" / "agent-contract.md").read_text(encoding="utf-8")
+    for needle in ("不要写 `call_agent`", "`agent_name`/`task`", "可委派名单", "路由说明", "「委派要求」"):
+        assert needle in contract, needle
+    contract = (SKILL_DIR / "references" / "agent-contract.md").read_text(encoding="utf-8")
+    for needle in ("省略 `agents`", "显式写 `agents: []`"):
+        assert needle in contract, needle
+    template = (TEMPLATES_DIR / "agent.md").read_text(encoding="utf-8")
+    assert "\nagents: []\n" in template
+    assert "不需要委派" in template
+    body = template.split("---\n", 2)[2]
+    for needle in ("call_agent", "agent_name", "task", "委派要求"):
+        assert needle not in body, needle
 
 
 def test_superpowers_mandatory_and_no_arbitrary_changes_stated() -> None:
@@ -135,10 +145,8 @@ def test_superpowers_mandatory_and_no_arbitrary_changes_stated() -> None:
     for path in files:
         text = path.read_text(encoding="utf-8")
         assert "Superpowers" in text, path
-        assert "不得随意添加或修改" in text, path
-    for path in files[1:]:
-        text = path.read_text(encoding="utf-8")
         assert "凡能用 Superpowers 的必须" in text, path
+        assert "不得随意添加或修改" in text, path
 
 
 def test_skill_has_no_project_specific_traces_or_secrets() -> None:
