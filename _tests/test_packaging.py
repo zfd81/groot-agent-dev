@@ -124,6 +124,23 @@ def test_skill_forbids_delegation_mechanics_in_agent_body() -> None:
         assert "委派" in text, path
 
 
+def test_superpowers_mandatory_and_no_arbitrary_changes_stated() -> None:
+    files = [
+        REPO_ROOT / "CLAUDE.md",
+        REPO_ROOT / "README.md",
+        SKILL_DIR / "SKILL.md",
+        SKILL_DIR / "references" / "workflow.md",
+        TEMPLATES_DIR / "workspace-rules.md",
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        assert "Superpowers" in text, path
+        assert "不得随意添加或修改" in text, path
+    for path in files[1:]:
+        text = path.read_text(encoding="utf-8")
+        assert "凡能用 Superpowers 的必须" in text, path
+
+
 def test_skill_has_no_project_specific_traces_or_secrets() -> None:
     forbidden = [
         "/Users/",

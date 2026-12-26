@@ -17,10 +17,11 @@
 
 ## Superpowers 强制流程
 
-需求澄清与设计 → 写实施计划 → TDD → systematic-debugging（遇 bug/失败）→
-verification-before-completion → 更新手册 → requesting-code-review。子代理任务也要在提示里写明
-所用技能；技能未安装时提示用户在所用 agent 中安装 Superpowers，不得绕过。
-工作区规则已写入 `AGENTS.md` 与 `CLAUDE.md`，本目录新会话也遵守。
+开发和修改中凡能用 Superpowers 的必须使用对应技能，不得跳过或自行替代；不得随意添加或修改
+需求与已确认设计/计划之外的内容。顺序：需求澄清与设计 → 写实施计划 → TDD →
+systematic-debugging（遇 bug/失败）→ verification-before-completion → 更新手册 →
+requesting-code-review。子代理任务也要在提示里写明所用技能；技能未安装时提示用户在所用 agent
+中安装 Superpowers，不得绕过。工作区规则已写入 `AGENTS.md` 与 `CLAUDE.md`，本目录新会话也遵守。
 
 ## 1. 初始化工作区
 

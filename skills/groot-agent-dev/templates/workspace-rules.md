@@ -6,6 +6,8 @@
 
 - 创建、修改、调试、测试、发布、删除 Groot Agent 时，先调用 `groot-agent-dev` 技能，并配合
   Superpowers 流程（brainstorming → writing-plans → TDD → 调试 → 验证 → 手册 → 评审）。
+  **凡能用 Superpowers 的必须使用对应技能**，不得跳过或自行替代；**不得随意添加或修改**：
+  改动以用户需求和已确认的设计/计划为准，不擅自新增或删改规则、提示词、资产、文件或无关内容。
 - 一级目录中含 `agent.md` 的是 Agent 目录，目录名即 Agent 名：匹配
   `^[A-Za-z][A-Za-z0-9_-]{0,30}$`，不能叫 `groot` 或 `apis`。
 - `agent.md` 的委派只通过 frontmatter 的 `agents` 声明；正文不要写 `call_agent`、`agent_name`/`task`

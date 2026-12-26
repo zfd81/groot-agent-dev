@@ -119,7 +119,8 @@ npx skills remove groot-agent-dev             # 或直接删除技能目录 / �
 
 ## 使用流程与典型对话
 
-技能加载后，你只需要用自然语言提需求；AI 会按 Superpowers 流程完成：
+技能加载后，你只需要用自然语言提需求；AI 会按 Superpowers 流程完成（凡能用 Superpowers 的必须
+使用对应技能，不得跳过；不得随意添加或修改需求与已确认设计/计划之外的内容）：
 
 1. **澄清与设计**：用 `brainstorming` 明确边界与工具选型；设计文档写入 `docs/superpowers/specs/`。
 2. **写计划**：用 `writing-plans` 把实现、校验、部署、手册步骤写入 `docs/superpowers/plans/`。
